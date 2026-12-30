@@ -3599,7 +3599,7 @@ function expDayEdit(w,code){if(!w)return;const cur=expItemDays()[code]||'';w.inn
  w.querySelector('[data-s]').onclick=()=>{const v=+inp.value;if(inp.value===''){put(0);return}if(!(v>=1&&v<=1000)){toast('일수를 1~1000 사이로 넣어 주세요');return}put(v)};
  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();w.querySelector('[data-s]').click()}else if(e.key==='Escape')redrawPanel()};
  const d=w.querySelector('[data-d]');if(d)d.onclick=()=>put(0);w.querySelector('[data-c]').onclick=()=>redrawPanel()}
-(()=>{const st=document.createElement('style');st.textContent=`.exkind{display:flex;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 10px}.exkind button{flex:1;padding:10px 8px;border:0;background:var(--card);color:var(--ink-2);font:inherit;font-weight:600;cursor:pointer}
+(()=>{const st=document.createElement('style');st.textContent=`.exkind{display:flex;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 10px;flex-shrink:0}.exkind button{flex:1;padding:10px 8px;border:0;background:var(--card);color:var(--ink-2);font:inherit;font-weight:600;cursor:pointer}
 .exkind button+button{border-left:1px solid var(--line)}.exkind button.on{background:var(--accent);color:var(--on-accent,#fff)}.exkind .c{font-weight:700;margin-left:4px}
 .eday .lnk{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}.eday .edin{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.eday input{width:72px}`;document.head.appendChild(st)})();
 

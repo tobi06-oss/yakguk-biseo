@@ -1,11 +1,11 @@
 {
- "version": "0.10.32",
- "notes": "일주일에 한 번 이팜에서 유효기간 리스트도 자동으로 가져와요. 유통기한 목록에서 약을 일반약·전문약으로 옮길 수 있어요",
+ "version": "0.10.33",
+ "notes": "유통기한 화면 맨 위 일반약·전문약 탭이 PC에서도 보여요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "ffba02773f4354342f1eed91cb9ea5f64c12b4be2f88cd7bcf57c21e08f29f3e",
-   "size": 538693
+   "sha256": "195ea8298ec1ad6939aad6fa17c18d5dbe9678c3310e99314a18453f95af77a3",
+   "size": 538707
   },
   {
    "p": "main.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "737c7e2d187d44717740162d33384120bec0bda38c6a3eb066ced06fef447b73",
+   "sha256": "617ad6e462046090feece7c251751d78e4c297ae11d6919445adee50894fd8f4",
    "size": 213
   },
   {
