@@ -1,11 +1,11 @@
 {
- "version": "0.10.36",
- "notes": "유통기한 목록의 유기임박·기한 지남·보류가 단추 모양으로 바뀌었어요",
+ "version": "0.10.37",
+ "notes": "탭·고르기 단추 모양을 맞췄어요. 유통기한 사입처별에서 사입처를 고를 수 있고, 긴 설명은 '설명 보기'를 누르면 나와요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "790d60244d3a5e1bcc80261a206e1021402ac6fcdafd23ed3f93eea596b6e400",
-   "size": 542900
+   "sha256": "29b43c745d0d7acdddde9e8fa28af8d1deae73de1d02b0bcaff1bfb449c3bcf3",
+   "size": 547292
   },
   {
    "p": "main.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "34b6a545185b27129493612ea49f6597570af3c04317cff8164e98c0381652f0",
+   "sha256": "74d6ce80022e2ffcedf6bfbfd3841ac0c16f540152f6a1f345362432ae25f464",
    "size": 213
   },
   {
