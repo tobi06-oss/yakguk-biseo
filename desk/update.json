@@ -1,16 +1,16 @@
 {
- "version": "0.10.33",
- "notes": "유통기한 화면 맨 위 일반약·전문약 탭이 PC에서도 보여요",
+ "version": "0.10.34",
+ "notes": "유통기한 목록에서 기한 날짜와 남을 개수가 크게 보여요. 설정 › 기본에서 글씨체(주아·나눔스퀘어라운드·메이플스토리)를 고를 수 있어요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "195ea8298ec1ad6939aad6fa17c18d5dbe9678c3310e99314a18453f95af77a3",
-   "size": 538707
+   "sha256": "abb79a497ad6e1b77f94db3eb1488538dcd77140d3d808a15c4912326b7e19fd",
+   "size": 542390
   },
   {
    "p": "main.js",
-   "sha256": "9e02245afdce4c943ee6d8ba6cff13b0ff3dbbde2c1d8cb9e5bb1fa4014afc4f",
-   "size": 27785
+   "sha256": "d92f5121cf86e7480491cb7286a988d56f4d76498b9a4e037691ce14f88c7f58",
+   "size": 28241
   },
   {
    "p": "preload.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "617ad6e462046090feece7c251751d78e4c297ae11d6919445adee50894fd8f4",
+   "sha256": "2ab5db99df3986975e87aa9f80d6dd3aefbcf111d437d9678621f99fb4efbdb1",
    "size": 213
   },
   {
@@ -76,6 +76,31 @@
    "p": "ipam_exp.ps1",
    "sha256": "b9965ce1441ad8918bdb0bc2187b78b87714f636f8f995cea6996403d516f414",
    "size": 13751
+  },
+  {
+   "p": "fonts/NanumSquareRoundR.woff2",
+   "sha256": "b88721e8687ed05df147f50b63034b775559d75120dfd08425b14b8f05d72a16",
+   "size": 243932
+  },
+  {
+   "p": "fonts/NanumSquareRoundB.woff2",
+   "sha256": "afcc58c52658255748a5536e83d443004aea00a565301c81dc1954ebaaa8ac8c",
+   "size": 225452
+  },
+  {
+   "p": "fonts/NanumSquareRoundEB.woff2",
+   "sha256": "0ab9e51ad309171fe7a6a8398c93538cc05406d00f166cb59efa1f99a08a8170",
+   "size": 221176
+  },
+  {
+   "p": "fonts/maple-light.woff2",
+   "sha256": "ebafa2f9c8f94ad82bf34c58ef0caf8000883187256cfa3c28e118dc96719046",
+   "size": 257424
+  },
+  {
+   "p": "fonts/maple-bold.woff2",
+   "sha256": "71084a95b12e77ddd1774d86e21676edf5e650cb82de9a327826e5265321c0fa",
+   "size": 267456
   }
  ]
 }

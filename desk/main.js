@@ -251,6 +251,8 @@ async function checkUpdate(manual){
   const tmp=path.join(U,v+'.tmp');fs.rmSync(tmp,{recursive:true,force:true});fs.mkdirSync(U,{recursive:true});
   fs.cpSync(DESK.bundledDir,tmp,{recursive:true}); // 글꼴 등 바뀌지 않는 파일은 설치된 것을 그대로 씀
   for(const f of m.files||[]){const rel=String(f.p||'');if(!/^[\w\-./]+$/.test(rel)||rel.includes('..')||rel.startsWith('/'))throw new Error('잘못된 파일 이름: '+rel);
+   // 이미 가진 파일(설치본·지금 쓰는 판)과 같으면 다시 받지 않음 (글꼴처럼 큰 파일, v0.10.34)
+   {let have=null;for(const c of [path.join(tmp,rel),path.join(__dirname,rel)]){try{const o=fs.readFileSync(c);if(crypto.createHash('sha256').update(o).digest('hex')===f.sha256){have=o;break}}catch(e){}}if(have){fs.mkdirSync(path.dirname(path.join(tmp,rel)),{recursive:true});fs.writeFileSync(path.join(tmp,rel),have);continue}}
    const b=await getBuf(UPDATE_URL+rel+'?v='+v);const h=crypto.createHash('sha256').update(b).digest('hex');if(h!==f.sha256)throw new Error('파일이 깨졌어요: '+rel);
    fs.mkdirSync(path.dirname(path.join(tmp,rel)),{recursive:true});fs.writeFileSync(path.join(tmp,rel),b)}
   if(!fs.existsSync(path.join(tmp,'main.js')))throw new Error('main.js가 없어요');
