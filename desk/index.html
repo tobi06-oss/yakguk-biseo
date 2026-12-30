@@ -3073,6 +3073,7 @@ function todaySplit(){const t=$('today');if(!t||t.hidden||t.classList.contains('
   cols=(h,a,b)=>`<span class="tgn"><span class="tgc"><em class="tgh">${h} ›</em>${a}</span><span class="tgc"><em class="tgh" aria-hidden="true" style="visibility:hidden">${h}</em>${b}</span></span>`;
  ks.className='ks tgs';ks.innerHTML=`<button type="button" class="k tg" data-tg="rx">${gear('rx')}${cols('조제약',stat('부족',rxLow,rxLow?(M.urgent.some(i=>i.disp)?'dot-bad':'dot-warn'):'dot-ok'),stat('장기미조제',M.deadAct.length,M.deadAct.length?'dot-warn':'dot-ok'))}</button>
   <button type="button" class="k tg" data-tg="otc">${gear('otc')}${on?cols('일반약',stat('부족',o&&!o.none?o.low.length:'–',o&&o.low&&o.low.length?'dot-warn':'dot-ok'),stat('장기미판매',idle?idle.length:'기록 중',idle&&idle.length?'dot-warn':'dot-ok')):'<em class="tgh">일반약 ›</em><span class="tgoff">꺼져 있어요 · 눌러서 켜기</span>'}</button>`;
+ const fit=()=>{const w=ks.clientWidth;ks.classList.toggle('row',w>0&&w<360);ks.classList.toggle('nar',w>0&&w<560)};fit();if(!ks._ro&&window.ResizeObserver){ks._ro=new ResizeObserver(fit);ks._ro.observe(ks)}
  ks.querySelectorAll('[data-ts]').forEach(g=>{const go=e=>{e.stopPropagation();e.preventDefault();openPanel('stockset',g.dataset.ts)};g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go(e)})});
  ks.querySelectorAll('[data-tg]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.tg==='rx')openPanel('stock','order');else if(on)openPanel('stock','otc');else openPanel('stockset','otc')})}
 {const _rt2=renderToday;renderToday=function(){_rt2();todaySplit()}}
@@ -3356,9 +3357,11 @@ function expCard(){const s=S.settings||{},D=expDoc(),v=expDays();const c=documen
  return c}
 {const _ds6=drawSettings;drawSettings=function(body){_ds6(body);if(panelState.kind==='stockset'&&panelState.tab==='rx')body.appendChild(expCard())}}
 // 첫 화면: 오늘의 재고 아래 한 줄 (임박한 약이 있을 때만)
-function todayExp(){const t=$('today');if(!t||t.hidden||t.classList.contains('empty'))return;t.querySelector('.texp')?.remove();const x=expModel();if(!x)return;const bad=x.past.length+x.left.length;if(!x.rows.length)return;
- const b=document.createElement('div');b.className='texp';b.setAttribute('role','button');b.tabIndex=0;b.innerHTML=`<em class="xh">유통기한 ›</em><span class="xc"><i class="dot-warn"></i><em>${x.N}일 이내</em><b>${x.rows.length}</b></span><span class="xc"><i class="${bad?'dot-bad':'dot-ok'}"></i><em>다 못 쓸 약</em><b${bad?' class="bad"':''}>${bad}</b></span>`;
- const go=e=>{e.stopPropagation();openPanel('stock','exp')};b.onclick=go;b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go(e)});
+function todayExp(){const t=$('today');if(!t||t.hidden||t.classList.contains('empty'))return;t.querySelector('.texp')?.remove();const x=expModel();if(!x)return;
+ // v0.10.38 (Dw): 유기임박만, 조제약(전문약) · 일반약 따로. 칸을 누르면 그 약 탭의 유기임박으로 열림
+ const r=expModel('rx'),o=expModel('otc'),nr=r?r.soon.length:0,no=o?o.soon.length:0;
+ const b=document.createElement('div');b.className='texp';b.setAttribute('role','button');b.tabIndex=0;b.innerHTML=`<em class="xh">유통기한 임박 ›</em><span class="xc xs${nr?'':' z'}" data-tk="rx"><em>조제약</em><b>${nr}</b></span><span class="xc xs${no?'':' z'}" data-tk="otc"><em>일반약</em><b>${no}</b></span>`;b.title=x.N+'일 이내에 기한이 끝나는 약';
+ const go=(e,k)=>{e.stopPropagation();try{localStorage.setItem('cb-exp-view','soon');if(k)localStorage.setItem('cb-exp-kind',k)}catch(_){}openPanel('stock','exp')};b.onclick=e=>go(e,e.target.closest('[data-tk]')?.dataset.tk);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go(e)});
  t.appendChild(b)}
 function openExpSet(){openPanel('stockset','rx');setTimeout(()=>{const c=document.getElementById('expCard');if(c){c.scrollIntoView({block:'start'});const s=c.querySelector('#expD');s&&s.focus()}},80)}
 {const _rt3=renderToday;renderToday=function(){_rt3();todayExp()}}
@@ -3368,6 +3371,11 @@ setTimeout(todayExp,0);
 .today .texp .xc{display:flex;align-items:center;justify-content:center;gap:6px;border-left:1px solid rgba(0,0,0,.12);padding:0 8px;white-space:nowrap;min-width:0}
 .today .texp .xc em{font-style:normal;font-size:12.5px}
 .today .texp i{width:7px;height:7px;border-radius:50%;display:inline-block;flex:0 0 auto}.today .texp b{font-size:17px;line-height:1.2}.today .texp b.bad{color:var(--bad)}
+.today .texp .xc.xs,.today .texp .xc.xp{border-left:0;margin:0 4px;padding:5px 10px;border-radius:10px;gap:6px}
+.today .texp .xc.xs{background:#fff4e0;color:#8a4a00}.today .texp .xc.xs b{color:#b25e00}.today .texp .xn{font-size:11.5px;color:var(--ink-3,#8a93a3);padding:0 8px;white-space:nowrap}.today .texp .xc.xs.z{background:rgba(0,0,0,.04);color:var(--ink-2)}.today .texp .xc.xs.z b{color:var(--ink-2)}
+.today .texp .xc.xp{background:#fde8e8;color:#9b1c1c}.today .texp .xc.xp b{color:var(--bad)}.today .texp .xc.xp.z{background:rgba(0,0,0,.04);color:var(--ink-2)}.today .texp .xc.xp.z b{color:var(--ink-2)}
+.today .texp .xc.xs:hover,.today .texp .xc.xp:hover{box-shadow:inset 0 0 0 1.5px currentColor}
+html.sidemode .today .texp .xc.xs,html.sidemode .today .texp .xc.xp{padding:3px 6px;margin:0 2px}html.sidemode .today .texp .xn{display:none}
 html.sidemode .today .texp{margin:-2px 8px 8px;padding:4px 2px}html.sidemode .today .texp .xh{padding:0 6px;font-size:11.5px}html.sidemode .today .texp .xc{padding:0 4px;gap:4px}html.sidemode .today .texp .xc em{font-size:11px}html.sidemode .today .texp b{font-size:14px}
 .item .ostk{display:flex;gap:6px}.item .ob{min-width:52px;height:28px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink-2)}.item .ob.ok{background:var(--accent);border-color:var(--accent);color:#fff}.item .ob.hold:hover{border-color:#C98A00;color:#9A6A00}.item .ob.skip:hover{border-color:var(--bad);color:var(--bad)}.item .ob.arm{background:var(--bad);border-color:var(--bad);color:#fff}
 .dnl .drow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}.dnl .drow:first-of-type{border-top:0}
@@ -3651,6 +3659,55 @@ function hintFold(root){if(!root)return;root.querySelectorAll('p.muted,p.sub').f
  const par=p.parentElement,has=par&&[...par.children].find(c=>c.classList&&c.classList.contains('hintd'));if(has){p.remove();has.appendChild(p);return}
  const d=document.createElement('details');d.className='hintd';const sm=document.createElement('summary');sm.textContent='설명 보기';d.appendChild(sm);p.replaceWith(d);d.appendChild(p);d.addEventListener('toggle',()=>{sm.textContent=d.open?'설명 닫기':'설명 보기'})})}
 {let hb=false;new MutationObserver(()=>{if(hb)return;const b=document.getElementById('pbody');if(!b)return;hb=true;try{hintFold(b)}finally{hb=false}}).observe(document.body,{childList:true,subtree:true})}
+
+/* ===== 오늘의 재고 꾸밈 (v0.10.38 시안, Dw: "색은 예쁜데 단조로워") — html.tlook-a / tlook-b ===== */
+function todayLook(){document.documentElement.classList.remove('tlook-a','tlook-b','tlook-d');document.documentElement.classList.add('tlook-c')}
+todayLook();
+(()=>{const st=document.createElement('style');st.textContent=`
+html[class*="tlook-"] .today .tgc>span:has(.dot-ok) b{color:#1f8a5b}html[class*="tlook-"] .today .tgc>span:has(.dot-warn) b{color:#c26a00}html[class*="tlook-"] .today .tgc>span:has(.dot-bad) b{color:var(--bad)}
+html[class*="tlook-"] .today .tg .tgh::before{content:"";width:22px;height:22px;border-radius:7px;flex:0 0 auto;background:var(--ic) center/14px no-repeat,var(--icb);margin-right:2px}
+html[class*="tlook-"] .today .tg[data-tg="rx"]{--icb:#2F5597;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='3' y='8' width='18' height='8' rx='4' transform='rotate(-35 12 12)'/%3E%3Cpath d='M9.5 8.5l5 7' /%3E%3C/svg%3E")}
+html[class*="tlook-"] .today .tg[data-tg="otc"]{--icb:#7b5cd6;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6v4l2 3v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V10l2-3z'/%3E%3Cpath d='M10 14h4M12 12v4'/%3E%3C/svg%3E")}
+html[class*="tlook-"] .today .tgc>.tgh[aria-hidden]::before{visibility:hidden}
+html[class*="tlook-"] .today .texp .xh{display:inline-flex;align-items:center;gap:6px}
+html[class*="tlook-"] .today .texp .xh::before{content:"";width:22px;height:22px;border-radius:7px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l3 2M9 2h6'/%3E%3C/svg%3E") center/14px no-repeat,#e08a00}
+html.tlook-b .today .tg[data-tg="rx"]{background:linear-gradient(150deg,#dfe8ff,#f6f8ff 75%)!important;box-shadow:inset 0 0 0 1px #c9d6f5}
+html.tlook-b .today .tg[data-tg="otc"]{background:linear-gradient(150deg,#ebe2ff,#f8f5ff 75%)!important;box-shadow:inset 0 0 0 1px #dccff7}
+html.tlook-b .today .tg[data-tg="rx"] .tgh{color:#2F5597}html.tlook-b .today .tg[data-tg="otc"] .tgh{color:#6a46c9}
+html.tlook-b .today .texp{background:linear-gradient(150deg,#ffeccc,#fff8ec 80%)!important}html.tlook-b .today .texp .xc.xs{background:#fff}html.tlook-b .today .texp .xh{color:#a85a00}`;document.head.appendChild(st)})();
+
+/* ===== 오늘의 재고 통일 모양 시안 (v0.10.38): c = 세 칸 카드(조제약·일반약·유통기한 임박), d = 줄 목록 =====
+   세 칸 모두 같은 틀: [아이콘 제목 ›] + 두 줄(이름 … 숫자). 숫자 색 = 상태(초록·주황·빨강) */
+const TC_IC={rx:["#2F5597","%3Crect x='3' y='8' width='18' height='8' rx='4' transform='rotate(-35 12 12)'/%3E%3Cpath d='M9.5 8.5l5 7'/%3E"],otc:["#7b5cd6","%3Cpath d='M9 3h6v4l2 3v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V10l2-3z'/%3E%3Cpath d='M10 14h4M12 12v4'/%3E"],exp:["#e08a00","%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l3 2M9 2h6'/%3E"]};
+function todayCards(){const v=document.documentElement.className.match(/tlook-([cd])/);const t=$('today');if(!v||!t||t.hidden||t.classList.contains('empty')||!M)return;const ks=t.querySelector('.ks');if(!ks)return;t.querySelector('.texp')?.remove();
+ const o=typeof otcModel==='function'?otcModel():null,idle=otcIdle(),er=expModel('rx'),eo=expModel('otc');
+ const st=(n,c)=>typeof n!=='number'?'mut':n?c:'ok';
+ const card=(k,title,rows,go)=>`<div class="tc tc-${k}" role="button" tabindex="0" data-tcgo="${go}"><div class="tch"><i style="--b:${TC_IC[k][0]};--i:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E${TC_IC[k][1]}%3C/svg%3E&quot;)"></i><b>${title}</b><span class="ar">›</span>${k!=='exp'?`<span class="tgset" role="button" tabindex="0" data-ts="${k}" aria-label="${title} 설정">${TSET_SVG}</span>`:''}</div>${rows.map(([l,n,c,g])=>`<div class="tcr" ${g?`data-tcgo="${g}"`:''}><span>${l}</span><b class="${st(n,c)}">${typeof n==='number'?fmt(n):n}</b></div>`).join('')}</div>`;
+ const rxLow=M.low.length,rxC=M.urgent.some(i=>i.disp)?'bad':'warn';
+ ks.className='ks tcs';ks.innerHTML=card('rx','조제약',[['부족',rxLow,rxC],['장기미조제',M.deadAct.length,'warn']],'rx')+card('otc','일반약',[['부족',o&&!o.none?o.low.length:'–','warn'],['장기미판매',idle?idle.length:'기록 중','warn']],'otc')+(er||eo?card('exp','유통기한 임박',[['조제약',er?er.soon.length:0,'warn','exp-rx'],['일반약',eo?eo.soon.length:0,'warn','exp-otc']],'exp'):'');
+ ks.querySelectorAll('[data-ts]').forEach(g=>{const go=e=>{e.stopPropagation();e.preventDefault();openPanel('stockset',g.dataset.ts)};g.addEventListener('click',go)});
+ ks.querySelectorAll('.tc').forEach(c=>{const go=e=>{e.stopPropagation();const g=(e.target.closest('[data-tcgo]')||c).dataset.tcgo;
+  if(g==='rx')openPanel('stock','order');else if(g==='otc')openPanel('stock','otc');else{try{localStorage.setItem('cb-exp-view','soon');if(g!=='exp')localStorage.setItem('cb-exp-kind',g.slice(4))}catch(_){}openPanel('stock','exp')}};
+  c.addEventListener('click',go);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go(e)})})}
+{const _rt4=renderToday;renderToday=function(){_rt4();todayCards()}}
+setTimeout(todayCards,0);
+(()=>{const st=document.createElement('style');st.textContent=`
+.today .ks.tcs{display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 12px 12px}
+html.tlook-d .today .ks.tcs,.today .ks.tcs.row{grid-template-columns:1fr;gap:6px}
+.today .tc{position:relative;z-index:1;background:#fff;border-radius:14px;padding:10px 12px 8px;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06),inset 0 0 0 1px rgba(0,0,0,.05);cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0;transition:transform .12s ease,box-shadow .12s ease}
+.today .tc:hover,.today .tc:focus-visible{transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(0,0,0,.35),inset 0 0 0 1.5px var(--b2,#2F5597);outline:none}
+.today .tc-rx{--b2:#2F5597}.today .tc-otc{--b2:#7b5cd6}.today .tc-exp{--b2:#e08a00}
+.today .tch{display:flex;align-items:center;gap:6px;margin-bottom:2px;min-width:0}.today .tch i{width:22px;height:22px;border-radius:7px;background:var(--i) center/14px no-repeat,var(--b);flex:0 0 auto}
+.today .tch b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--b2)}.today .tch .ar{color:var(--b2);font-weight:700}
+.today .tch .tgset{position:static;margin-left:auto;width:22px;height:22px;opacity:.6}
+.today .tcr{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:3px 2px;border-top:1px dashed rgba(0,0,0,.08);font-size:12.5px;color:var(--ink-2)}
+.today .tcr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.today .tcr b{font-family:var(--mono);font-size:19px;font-weight:700;line-height:1.15}
+.today .tcr b.ok{color:#1f8a5b}.today .tcr b.warn{color:#c26a00}.today .tcr b.bad{color:var(--bad)}.today .tcr b.mut{color:var(--ink-3,#8a93a3);font-family:inherit;font-size:12.5px}
+.today .tcr[data-tcgo]:hover span{text-decoration:underline}
+.today .tcs.row .tc,html.tlook-d .today .tc{flex-direction:row;align-items:center;gap:10px;padding:8px 12px}.today .tcs.row .tch,html.tlook-d .today .tch{flex:0 0 118px;margin:0}.today .tcs.row .tcr,html.tlook-d .today .tcr{flex:1;border-top:0;border-left:1px dashed rgba(0,0,0,.1);padding:0 0 0 10px;justify-content:center;gap:10px}.today .tcs.row .tch .tgset,html.tlook-d .today .tch .tgset{display:none}
+.today .tcs.nar:not(.row){grid-template-columns:1fr 1fr 1.18fr;gap:6px;padding:0 10px 10px}.today .tcs.nar .tc{padding:9px 9px 7px}.today .tcs.nar .tch{gap:4px}.today .tcs.nar .tch i{width:20px;height:20px;background-size:12px,auto}.today .tcs.nar .tch b{font-size:13px;overflow:visible}.today .tcs.nar .tch .tgset{width:18px;height:18px}.today .tcs.nar .tcr{font-size:12px}.today .tcs.nar .tcr b{font-size:18px}.today .tcs.nar .tcr b.mut,.today .tcs.row .tcr b.mut{font-size:11.5px}
+.today .tcs.row .tc{padding:8px 10px;gap:8px}.today .tcs.row .tch{flex-basis:124px;gap:5px}.today .tcs.row .tch b{font-size:13.5px;overflow:visible}.today .tcs.row .tcr b.mut{font-size:11.5px}.today .tcs.row .tcr:last-child{flex:1.35}.today .tcs.row .tcr{padding-left:8px;gap:5px;font-size:11.5px;min-width:0}.today .tcs.row .tcr b{font-size:17px}.today .tcr b{white-space:nowrap}
+html.sidemode .today .ks.tcs{gap:6px;padding:0 8px 8px}html.sidemode .today .tc{padding:8px 8px 6px}html.sidemode .today .tcr b{font-size:16px}`;document.head.appendChild(st)})();
 
 /* ===== PC 프로그램 전용 (토큰 없이 로컬에서 동작) ===== */
 function renderStickies(){} // 포스트잇 팝업은 메인 프로세스가 항상 위 창으로 띄움
