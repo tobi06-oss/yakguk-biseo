@@ -1,11 +1,11 @@
 {
- "version": "0.10.34",
- "notes": "유통기한 목록에서 기한 날짜와 남을 개수가 크게 보여요. 설정 › 기본에서 글씨체(주아·나눔스퀘어라운드·메이플스토리)를 고를 수 있어요",
+ "version": "0.10.35",
+ "notes": "글씨체가 메이플로 바뀌었어요. 유통기한 목록은 유기임박·기한 지남·보류 탭으로 나뉘어요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "abb79a497ad6e1b77f94db3eb1488538dcd77140d3d808a15c4912326b7e19fd",
-   "size": 542390
+   "sha256": "c5da1abd446e387d913888b810cdd7b3eb98dd68a648feac9bce84bcc4061450",
+   "size": 542276
   },
   {
    "p": "main.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "2ab5db99df3986975e87aa9f80d6dd3aefbcf111d437d9678621f99fb4efbdb1",
+   "sha256": "01229ca4a2db1c684e92d99790d23630158bdb96b7c3df607d79f0223766fbf1",
    "size": 213
   },
   {
@@ -76,21 +76,6 @@
    "p": "ipam_exp.ps1",
    "sha256": "b9965ce1441ad8918bdb0bc2187b78b87714f636f8f995cea6996403d516f414",
    "size": 13751
-  },
-  {
-   "p": "fonts/NanumSquareRoundR.woff2",
-   "sha256": "b88721e8687ed05df147f50b63034b775559d75120dfd08425b14b8f05d72a16",
-   "size": 243932
-  },
-  {
-   "p": "fonts/NanumSquareRoundB.woff2",
-   "sha256": "afcc58c52658255748a5536e83d443004aea00a565301c81dc1954ebaaa8ac8c",
-   "size": 225452
-  },
-  {
-   "p": "fonts/NanumSquareRoundEB.woff2",
-   "sha256": "0ab9e51ad309171fe7a6a8398c93538cc05406d00f166cb59efa1f99a08a8170",
-   "size": 221176
   },
   {
    "p": "fonts/maple-light.woff2",
