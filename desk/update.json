@@ -1,21 +1,21 @@
 {
- "version": "0.10.31",
- "notes": "이팜 파일은 단추 하나로 올리고 저장 전에 확인·되돌리기가 돼요. 유통기한 일반약·전문약 탭과 약마다 기한, 정한 시각에 이팜 자동 가져오기가 생겼어요",
+ "version": "0.10.32",
+ "notes": "일주일에 한 번 이팜에서 유효기간 리스트도 자동으로 가져와요. 유통기한 목록에서 약을 일반약·전문약으로 옮길 수 있어요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "eb35774f6aa111f0d5fadb43908d6b4754899c3a9942aad0611983ee21637179",
-   "size": 536966
+   "sha256": "ffba02773f4354342f1eed91cb9ea5f64c12b4be2f88cd7bcf57c21e08f29f3e",
+   "size": 538693
   },
   {
    "p": "main.js",
-   "sha256": "66d553b361965efc1cf3bde199dc4a32473bd2af4d52a331e37ed617c51cc960",
-   "size": 27310
+   "sha256": "9e02245afdce4c943ee6d8ba6cff13b0ff3dbbde2c1d8cb9e5bb1fa4014afc4f",
+   "size": 27785
   },
   {
    "p": "preload.js",
-   "sha256": "cbc12aebd0bd8bfbff580eab7353d74a6cf038fea7df32d218ccf2c3930f99f6",
-   "size": 1986
+   "sha256": "c141c9ff1277a9e2173b0a169f68bafd565e10ccafd8080ecffb85c2995cd5f4",
+   "size": 2035
   },
   {
    "p": "alarmcore.js",
@@ -24,8 +24,8 @@
   },
   {
    "p": "popup.html",
-   "sha256": "75c62528a8caed2aeae191e2d2810b37b6565be552b96d5c6ce9d8cde5c3f7cd",
-   "size": 6698
+   "sha256": "3f7083d04579c0fdf963cc035f5cdad0f1a2341bf977c074482de9684987dd2c",
+   "size": 6815
   },
   {
    "p": "sticky.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "335ed1feea6ddebb5cea66c1ef01ebe4ea113b5825186e5db3f33482f059b708",
+   "sha256": "737c7e2d187d44717740162d33384120bec0bda38c6a3eb066ced06fef447b73",
    "size": 213
   },
   {
@@ -71,6 +71,11 @@
    "p": "ipam_guard.ps1",
    "sha256": "729f431aca7a09686097e038b8eaf6545ef5b5b105e1bfcdab1a642742e5c13f",
    "size": 11841
+  },
+  {
+   "p": "ipam_exp.ps1",
+   "sha256": "b9965ce1441ad8918bdb0bc2187b78b87714f636f8f995cea6996403d516f414",
+   "size": 13751
   }
  ]
 }

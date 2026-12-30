@@ -153,7 +153,7 @@ function scanFolder(force){if(epBusy)return; // 이팜 가져오는 동안은 �
 }
 ipcMain.handle('pick-folder',async()=>{const r=await dialog.showOpenDialog(win,{title:'이팜에서 엑셀을 저장하는 폴더',properties:['openDirectory']});
  if(r.canceled||!r.filePaths[0])return data.desk.watchDir||'';data.desk.watchDir=r.filePaths[0];data.desk.watchSince=Date.now()-36*3600e3;data.desk.seen={};saveData();setTimeout(()=>scanFolder(),500);return data.desk.watchDir});
-ipcMain.handle('desk-config',()=>({side:!!data.desk.side,watchDir:data.desk.watchDir||'',autostart:!!data.desk.autostart,lastImport:data.desk.lastImport||null,epAuto:data.desk.epAuto||null,dataDir:DATA_DIR,version:VERSION,update:upd,winTop:!!data.desk.winTop,sideTop:data.desk.sideTop!==false}));
+ipcMain.handle('desk-config',()=>({side:!!data.desk.side,watchDir:data.desk.watchDir||'',autostart:!!data.desk.autostart,lastImport:data.desk.lastImport||null,epExpAt:data.desk.epExpAt||0,epAuto:data.desk.epAuto||null,dataDir:DATA_DIR,version:VERSION,update:upd,winTop:!!data.desk.winTop,sideTop:data.desk.sideTop!==false}));
 // 사이드바 모드: 화면 오른쪽 끝에 세로로 길게(항상 위는 핀 단추로 켜고 끔, 기본 켬 = data.desk.sideTop). 끄면 원래 자리·크기로
 const SIDE_W=280;
 function applySide(on,boot){if(!win||win.isDestroyed())return false;
@@ -190,10 +190,11 @@ ipcMain.on('open-data-dir',()=>shell.openPath(DATA_DIR));
 const EP_JOBS=[['ipam_stock.ps1','재고현황및재고수정','재고현황'],['ipam_disp.ps1','조제약품현황','조제약품현황']];
 // 중간에 이팜 알림창이 뜨면 스크립트가 닫고 계속함. 다른 창이 가려서 멈추면(끝 코드 2) 열린 창을 정리하고 그 단계부터가 아니라 처음부터 한 번 더 해 봄.
 // 끝나면 성공·실패를 알림 창(포스트잇)으로 띄움.
-function epRun(ps,out,logp){return new Promise(res=>require('child_process').execFile('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(__dirname,ps),'-OutPath',out,'-LogPath',logp],{timeout:240000,windowsHide:true},err=>res(err?(typeof err.code==='number'?err.code:1):0)))}
+const EP_EXP=['ipam_exp.ps1','약품유효기간리스트','유효기간 리스트']; // 일주일에 한 번 (자동 가져오기) · 100쪽 넘어 오래 걸림
+function epRun(ps,out,logp,ms){return new Promise(res=>require('child_process').execFile('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(__dirname,ps),'-OutPath',out,'-LogPath',logp],{timeout:ms||240000,windowsHide:true},err=>res(err?(typeof err.code==='number'?err.code:1):0)))}
 function epLogFrom(logp,pos){try{const b=fs.readFileSync(logp);return b.slice(Math.min(pos,b.length)).toString('utf8').split(/\r?\n/).filter(Boolean)}catch(e){return[]}}
 const epFail=lines=>{const l=[...lines].reverse().find(x=>/실패: /.test(x));return l?l.replace(/^.*?실패: /,''):'이팜 저장이 중간에 멈췄어요'};
-async function runEpharm(){
+async function runEpharm(opt){opt=opt||{};
  if(process.platform!=='win32')return{ok:false,err:'윈도우 PC에서만 돼요'};
  const dir=data.desk.watchDir;if(!dir)return{ok:false,err:'이팜 엑셀 폴더를 먼저 정해 주세요'};
  if(epBusy)return{ok:false,err:'벌써 가져오는 중이에요'};epBusy=true;epNote=null;
@@ -201,34 +202,36 @@ async function runEpharm(){
  const logp=path.join(DATA_DIR,'이팜저장_로그.txt'),files=[],done=[];let pops=0,retried=0,res;
  const shown=BrowserWindow.getAllWindows().filter(w=>!w.isDestroyed()&&w.isVisible());shown.forEach(w=>w.hide());
  try{
-  for(const [ps,name,label] of EP_JOBS){const out=path.join(dir,name+day+'.xlsx');let code,lines;
+  const jobs=opt.only==='exp'?[EP_EXP]:opt.exp?EP_JOBS.concat([EP_EXP]):EP_JOBS;
+  for(const [ps,name,label] of jobs){const out=path.join(dir,name+day+'.xlsx');let code,lines;
    for(let k=0;k<2;k++){let pos=0;try{pos=fs.statSync(logp).size}catch(e){}
-    code=await epRun(ps,out,logp);lines=epLogFrom(logp,pos);pops+=lines.filter(x=>/알림창 닫음/.test(x)).length;
+    code=await epRun(ps,out,logp,ps===EP_EXP[0]?480000:0);lines=epLogFrom(logp,pos);pops+=lines.filter(x=>/알림창 닫음/.test(x)).length;
     if(code!==2||k===1)break;retried++;await new Promise(r=>setTimeout(r,2500))} // 다른 창 때문에 멈춤 → 한 번 더
    if(code!==0){res={ok:false,files,err:label+' — '+epFail(lines)};break}
    const ok=[...lines].reverse().find(x=>/성공: /.test(x))||'';const n=(ok.match(/약품종수 ([\d,]+)|약품 ([\d,]+)줄/)||[]);
-   files.push(path.basename(out));done.push(label+(n[1]?` ${Number(n[1].replace(/,/g,'')).toLocaleString('ko-KR')}종`:n[2]?` ${Number(n[2].replace(/,/g,'')).toLocaleString('ko-KR')}가지 약`:'')+' 저장')}
+   files.push(path.basename(out));if(ps===EP_EXP[0]){data.desk.epExpAt=Date.now();saveData()}done.push(label+(n[1]?` ${Number(n[1].replace(/,/g,'')).toLocaleString('ko-KR')}종`:n[2]?` ${Number(n[2].replace(/,/g,'')).toLocaleString('ko-KR')}가지 약`:'')+' 저장')}
   if(!res)res={ok:true,files,file:files.join(', ')};
  }finally{epBusy=false;shown.forEach(w=>{if(!w.isDestroyed())w.show()});if(stickyLater){stickyLater=false;syncStickies()}}
  if(files.length)setTimeout(()=>scanFolder(),5000);
  const t=new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
  const extra=[pops?`중간에 뜬 이팜 알림창 ${pops}개는 닫았어요`:'',retried?`다른 창 때문에 멈춰서 ${retried}번 다시 했어요`:''].filter(Boolean);
  epNote=res.ok?{kind:'ep',ok:true,key:'ep:'+Date.now(),title:'이팜에서 재고 가져오기 완료',sub:t,lines:[...done,'재고 화면에 곧 반영돼요',...extra]}
-  :{kind:'ep',ok:false,key:'ep:'+Date.now(),title:'이팜에서 재고를 못 가져왔어요',sub:t,lines:[res.err,...(files.length?['재고현황은 저장했어요 (조제약품현황만 못 함)']:[]),...extra,'이팜에 떠 있는 창을 닫고 다시 해 보세요']};
+  :{kind:'ep',ok:false,key:'ep:'+Date.now(),title:'이팜에서 재고를 못 가져왔어요',sub:t,lines:[res.err,...(files.length?['저장한 파일: '+files.join(', ')]:[]),...extra,'이팜에 떠 있는 창을 닫고 다시 해 보세요']};
  checkAlarms();
  return res}
 ipcMain.handle('epharm-stock',()=>runEpharm());
+ipcMain.handle('epharm-exp',()=>runEpharm({only:'exp'}));
 /* 정한 시각에 이팜 가져오기 자동 실행 (v0.10.31) — 이 PC에만 저장: data.desk.epAuto {on, times:['HH:MM'], days:[0~6 요일]}
    시각 1분 전에 알림(포스트잇)을 띄우고, 1분 뒤 runEpharm. 그 시각에 PC가 꺼져 있었으면 10분 안에 켜질 때만 (알림 1분 뒤) 함. 한 번 한 시각은 epAutoLast에 적어 다시 안 함 */
 const ymd8m=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 function epAutoTick(){const A=data.desk.epAuto;if(!A||!A.on||!data.desk.watchDir){if(epSoon){epSoon=null;checkAlarms()}return}
  const now=new Date(),day=ymd8m(now);
- if(epSoon&&now>=epSoon.at){const k=epSoon.k;data.desk.epAutoLast=k;saveData();epSoon=null;checkAlarms();if(!epBusy)runEpharm();return}
+ if(epSoon&&now>=epSoon.at){const k=epSoon.k,ex=epSoon.exp;data.desk.epAutoLast=k;saveData();epSoon=null;checkAlarms();if(!epBusy)runEpharm({exp:ex});return}
  const iso=day.slice(0,4)+'-'+day.slice(4,6)+'-'+day.slice(6);
  if(epSoon||epBusy||(A.days&&A.days.length&&!A.days.includes(now.getDay()))||(data.desk.epOff||[]).includes(iso))return; // 약국 캘린더 휴무일·공휴일(약국 설정이 쉬는 날이면)은 건너뜀
  for(const t of [...(A.times||[])].sort()){const m=/^(\d{1,2}):(\d{2})$/.exec(t);if(!m)continue;const T=new Date(now);T.setHours(+m[1],+m[2],0,0);const k=day+' '+t.padStart(5,'0');
   if((data.desk.epAutoLast||'')>=k)continue;const diff=T-now;
-  if(diff<=60e3&&diff>-10*60e3){epSoon={kind:'epsoon',key:'epsoon:'+k,k,at:Math.max(T.getTime(),Date.now()+60e3),time:t};checkAlarms();return}}}
+  if(diff<=60e3&&diff>-10*60e3){epSoon={kind:'epsoon',key:'epsoon:'+k,k,at:Math.max(T.getTime(),Date.now()+60e3),time:t,exp:Date.now()-(data.desk.epExpAt||0)>6.5*864e5};checkAlarms();return}}}
 ipcMain.on('set-ep-off',(e,l)=>{data.desk.epOff=Array.isArray(l)?l.slice(0,60):[]});
 ipcMain.handle('set-ep-auto',(e,a)=>{data.desk.epAuto=a||null;if(a&&a.on){const now=new Date(),k=ymd8m(now)+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');if((data.desk.epAutoLast||'')<k)data.desk.epAutoLast=k} // 켜는 순간 이미 지난 시각은 오늘 건너뜀
  saveData();epAutoTick();return true});
