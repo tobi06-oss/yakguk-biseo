@@ -3372,7 +3372,12 @@ html.sidemode .today .texp{margin:-2px 8px 8px;padding:4px 2px}html.sidemode .to
 .item.rb.exr{grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px}
 .exd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:96px;padding:8px 6px;border-radius:12px;background:var(--bg-2,#f1f4f9);color:var(--ink)}
 .exd b{font-size:17px;white-space:nowrap;font-weight:800;letter-spacing:-.3px;line-height:1.2}.exd span{font-size:12px;font-weight:700;margin-top:2px;color:var(--ink-2)}
-.dot-mut{background:var(--ink-3,#9aa3b2)}.exd.none{background:var(--bg-2,#f1f4f9)}.exd.none b{font-size:15px;color:var(--ink-2)}.exlo{color:var(--bad);font-weight:600;margin-top:2px}.exth button{flex:1}.exd.warn{background:#fff4e0}.exd.warn span{color:#b25e00}.exd.bad{background:#fde8e8}.exd.bad b,.exd.bad span{color:var(--bad)}
+.dot-mut{background:var(--ink-3,#9aa3b2)}.exd.none{background:var(--bg-2,#f1f4f9)}.exd.none b{font-size:15px;color:var(--ink-2)}.exlo{color:var(--bad);font-weight:600;margin-top:2px}.exth button{flex:1}
+.card>.exth{gap:8px;border-bottom:0;margin:0 0 14px}
+.card>.exth button{border:1.5px solid var(--line-2,#d5dbe5);border-radius:12px;background:var(--card,#fff);margin:0;padding:10px 6px;font-size:15px;color:var(--ink-2,#555);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card>.exth button:not(.on):hover{border-color:var(--accent,#2F5597);color:var(--accent,#2F5597);background:var(--accent-soft,rgba(47,85,151,.06))}
+.card>.exth button.on{background:var(--accent,#2F5597);border-color:var(--accent,#2F5597);color:#fff;box-shadow:0 2px 6px rgba(47,85,151,.25)}
+.card>.exth button.on .c{background:#fff;color:var(--accent,#2F5597)}.exd.warn{background:#fff4e0}.exd.warn span{color:#b25e00}.exd.bad{background:#fde8e8}.exd.bad b,.exd.bad span{color:var(--bad)}
 .exr .nm>b{font-size:16px}.exr .exm{margin-top:3px}.exr .exl{margin-top:4px;font-size:12px}.exr .exl .lnk{color:var(--ink-3,#8a93a3);font-weight:500}
 .exq{text-align:right}.exleft{color:var(--bad);font-weight:700;font-size:13px;white-space:nowrap}.exq .exleft b{font-size:26px;font-weight:800;margin-right:1px;line-height:1.1}.exleft span{display:block;font-size:12px}
 .exleft.plain{color:var(--ink)}.exleft.plain span{color:var(--ink-2);font-weight:600}
@@ -3621,7 +3626,7 @@ function expDayEdit(w,code){if(!w)return;const cur=expItemDays()[code]||'';w.inn
 .eday .lnk{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}.eday .edin{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.eday input{width:72px}`;document.head.appendChild(st)})();
 
 /* ===== 웹(휴대폰) 버전 ===== */
-const WEB_BUILD='1798626161';let DESKDB=null;const WEB_KEY='cb-web-docs';
+const WEB_BUILD='1798627021';let DESKDB=null;const WEB_KEY='cb-web-docs';
 async function deskDb(){let docs={};try{docs=JSON.parse(localStorage.getItem(WEB_KEY)||'{}')}catch(e){}
  const subs={};const persist=()=>{try{localStorage.setItem(WEB_KEY,JSON.stringify(docs))}catch(e){}};
  const fire=(p,d)=>(subs[p]||[]).forEach(f=>f({exists:!!d,data:()=>d}));
