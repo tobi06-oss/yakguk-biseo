@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('desk',{
  config:()=>ipcRenderer.invoke('desk-config'),
  pickFolder:()=>ipcRenderer.invoke('pick-folder'),
  epharmStock:()=>ipcRenderer.invoke('epharm-stock'),
+ setEpAuto:a=>ipcRenderer.invoke('set-ep-auto',a),
+ setEpOff:l=>ipcRenderer.send('set-ep-off',l),
  clearFolder:()=>ipcRenderer.send('clear-folder'),
  setAutostart:on=>ipcRenderer.send('set-autostart',on),
  backup:()=>ipcRenderer.invoke('backup'),

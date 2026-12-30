@@ -15,7 +15,7 @@ if(!(global.__desk&&global.__desk.locked)&&!app.requestSingleInstanceLock()){app
 const ICON=path.join(__dirname,'icon.png');
 let DATA_DIR,DATA_FILE,data={docs:{},desk:{}};
 let win=null,tray=null,popup=null,quitting=false,popupItems=[],brief=null;
-let epBusy=false,epNote=null,stickyLater=false; // 이팜에서 재고 가져오는 중 · 끝난 뒤 알림 · 그동안 미룬 메모 창
+let epBusy=false,epNote=null,stickyLater=false,epSoon=null; // epSoon: 정한 시각 자동 가져오기 1분 전 알림 // 이팜에서 재고 가져오는 중 · 끝난 뒤 알림 · 그동안 미룬 메모 창
 const stickyWins=new Map();
 const startHidden=process.argv.includes('--hidden');
 
@@ -83,6 +83,7 @@ function checkAlarms(){if(epBusy)return; // 이팜 가져오는 동안은 알림
  const items=due.map(a=>{const o=core.latestOcc(a,now);return{kind:'alarm',id:a.id,text:a.text,color:a.color||'yellow',when:core.whenLabel(o),rep:core.repLabel(a),late:now-o>15*60e3,key:a.id+':'+o.getTime()}});
  if(brief)items.unshift(brief);
  if(epNote)items.unshift(epNote);
+ if(epSoon&&!epSoon.hidden)items.unshift(epSoon);
  (data.desk.notices||[]).forEach(n=>items.unshift({kind:'notice',key:'n:'+n.id,...n}));
  const fresh=items.some(x=>!shownKeys.has(x.key));items.forEach(x=>shownKeys.add(x.key));
  popupItems=items;
@@ -102,6 +103,7 @@ ipcMain.on('popup-fit',(e,hgt)=>{if(!popup||popup.isDestroyed())return;const wa=
  popup.setBounds({width:w,height:h,x:Math.round(wa.x+(wa.width-w)/2),y:Math.round(wa.y+(wa.height-h)/2)})});
 ipcMain.on('alarm-act',(e,id,act)=>{
  if(String(id).startsWith('n:')){data.desk.notices=(data.desk.notices||[]).filter(n=>'n:'+n.id!==id);if(win)win.webContents.send('notice-read',id.slice(2));checkAlarms();return}
+ if(id==='__epsoon'){if(epSoon){if(act==='skip'){data.desk.epAutoLast=epSoon.k;saveData();epSoon=null}else if(act==='now'){epSoon.at=0;epAutoTick()}else epSoon.hidden=true}checkAlarms();return}
  if(id==='__ep'){epNote=null;if(act==='open')showWin('openStock');checkAlarms();if(act==='retry')runEpharm();return}
  if(id==='__brief'){brief=null;if(act==='open')showWin('openStock');checkAlarms();return}
  const m=memo();const a=m.alarms.find(x=>x.id===id);if(!a)return;
@@ -151,7 +153,7 @@ function scanFolder(force){if(epBusy)return; // 이팜 가져오는 동안은 �
 }
 ipcMain.handle('pick-folder',async()=>{const r=await dialog.showOpenDialog(win,{title:'이팜에서 엑셀을 저장하는 폴더',properties:['openDirectory']});
  if(r.canceled||!r.filePaths[0])return data.desk.watchDir||'';data.desk.watchDir=r.filePaths[0];data.desk.watchSince=Date.now()-36*3600e3;data.desk.seen={};saveData();setTimeout(()=>scanFolder(),500);return data.desk.watchDir});
-ipcMain.handle('desk-config',()=>({side:!!data.desk.side,watchDir:data.desk.watchDir||'',autostart:!!data.desk.autostart,lastImport:data.desk.lastImport||null,dataDir:DATA_DIR,version:VERSION,update:upd,winTop:!!data.desk.winTop,sideTop:data.desk.sideTop!==false}));
+ipcMain.handle('desk-config',()=>({side:!!data.desk.side,watchDir:data.desk.watchDir||'',autostart:!!data.desk.autostart,lastImport:data.desk.lastImport||null,epAuto:data.desk.epAuto||null,dataDir:DATA_DIR,version:VERSION,update:upd,winTop:!!data.desk.winTop,sideTop:data.desk.sideTop!==false}));
 // 사이드바 모드: 화면 오른쪽 끝에 세로로 길게(항상 위는 핀 단추로 켜고 끔, 기본 켬 = data.desk.sideTop). 끄면 원래 자리·크기로
 const SIDE_W=280;
 function applySide(on,boot){if(!win||win.isDestroyed())return false;
@@ -216,6 +218,20 @@ async function runEpharm(){
  checkAlarms();
  return res}
 ipcMain.handle('epharm-stock',()=>runEpharm());
+/* 정한 시각에 이팜 가져오기 자동 실행 (v0.10.31) — 이 PC에만 저장: data.desk.epAuto {on, times:['HH:MM'], days:[0~6 요일]}
+   시각 1분 전에 알림(포스트잇)을 띄우고, 1분 뒤 runEpharm. 그 시각에 PC가 꺼져 있었으면 10분 안에 켜질 때만 (알림 1분 뒤) 함. 한 번 한 시각은 epAutoLast에 적어 다시 안 함 */
+const ymd8m=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+function epAutoTick(){const A=data.desk.epAuto;if(!A||!A.on||!data.desk.watchDir){if(epSoon){epSoon=null;checkAlarms()}return}
+ const now=new Date(),day=ymd8m(now);
+ if(epSoon&&now>=epSoon.at){const k=epSoon.k;data.desk.epAutoLast=k;saveData();epSoon=null;checkAlarms();if(!epBusy)runEpharm();return}
+ const iso=day.slice(0,4)+'-'+day.slice(4,6)+'-'+day.slice(6);
+ if(epSoon||epBusy||(A.days&&A.days.length&&!A.days.includes(now.getDay()))||(data.desk.epOff||[]).includes(iso))return; // 약국 캘린더 휴무일·공휴일(약국 설정이 쉬는 날이면)은 건너뜀
+ for(const t of [...(A.times||[])].sort()){const m=/^(\d{1,2}):(\d{2})$/.exec(t);if(!m)continue;const T=new Date(now);T.setHours(+m[1],+m[2],0,0);const k=day+' '+t.padStart(5,'0');
+  if((data.desk.epAutoLast||'')>=k)continue;const diff=T-now;
+  if(diff<=60e3&&diff>-10*60e3){epSoon={kind:'epsoon',key:'epsoon:'+k,k,at:Math.max(T.getTime(),Date.now()+60e3),time:t};checkAlarms();return}}}
+ipcMain.on('set-ep-off',(e,l)=>{data.desk.epOff=Array.isArray(l)?l.slice(0,60):[]});
+ipcMain.handle('set-ep-auto',(e,a)=>{data.desk.epAuto=a||null;if(a&&a.on){const now=new Date(),k=ymd8m(now)+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');if((data.desk.epAutoLast||'')<k)data.desk.epAutoLast=k} // 켜는 순간 이미 지난 시각은 오늘 건너뜀
+ saveData();epAutoTick();return true});
 
 /* ---------- 자동 업데이트 (GitHub Pages의 desk/ 에서 받음) ---------- */
 let upd={state:'idle',version:null,notes:'',err:''};
@@ -267,6 +283,7 @@ app.whenReady().then(()=>{
  loadData();ensureShortcuts();createWin();buildTray();syncStickies();
  setInterval(checkAlarms,15000);setTimeout(checkAlarms,2500);
  setInterval(()=>scanFolder(),60000);
+ setInterval(epAutoTick,5000);
  setTimeout(()=>checkUpdate(false),20000);setInterval(()=>checkUpdate(false),3600e3);
  try{globalShortcut.register('CommandOrControl+Alt+M',()=>showWin('newMemo'));globalShortcut.register('CommandOrControl+Alt+A',()=>showWin('newAlarm'))}catch(e){}
  // 절전 후 깨어나면 바로 확인

@@ -2917,10 +2917,10 @@ function altStockWhen(){const s=S.stock;if(!s)return '재고 자료가 아직 �
  return `재고 ${typeof M!=='undefined'&&M?dateLabel(M.date):''} 기준${at?` · ${s.source==='auto'?'자동 갱신':'올림'} ${at}`:''}`}
 function altFoot(body){if(body.querySelector('.altfoot'))return;const f=document.createElement('div');f.className='altfoot';f.id='altFoot';
  f.innerHTML=`<span class="when" id="altWhen">${esc(altStockWhen())}</span>
- <div class="up"><label class="btn sm" for="altFile" role="button" tabindex="0">재고 파일 올리기</label><input type="file" id="altFile" accept=".xls,.xlsx"><p>재고 리스트가 들어 있는 엑셀 파일(이팜 재고현황)을 올리면 바로 바뀌어요. ${window.desk&&window.desk.pickFolder?'설정 › 파일 올리기에서 이팜 폴더를 정해 두면 매일 자동으로 갱신돼요.':'PC 프로그램이 매일 올린 재고가 여기에도 자동으로 들어와요.'}</p></div>`;
+ <div class="up"><label class="btn sm" for="altFile" role="button" tabindex="0">재고 파일 올리기</label><input type="file" id="altFile" accept=".xls,.xlsx" data-upin><p>재고 리스트가 들어 있는 엑셀 파일(이팜 재고현황)을 올리면 바로 바뀌어요. ${window.desk&&window.desk.pickFolder?'설정 › 파일 올리기에서 이팜 폴더를 정해 두면 매일 자동으로 갱신돼요.':'PC 프로그램이 매일 올린 재고가 여기에도 자동으로 들어와요.'}</p></div>`;
  body.appendChild(f);
  const lb=f.querySelector('label');lb.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.querySelector('#altFile').click()}};
- f.querySelector('#altFile').onchange=async e=>{await onStockFile(e);setTimeout(()=>{if(redrawPanel&&panelState.kind==='alt')redrawPanel()},200)}}
+ f.insertAdjacentHTML('beforeend','<div class="upslot"></div>');upWire(f)}
 (()=>{const _d=drawAlt;drawAlt=function(body){_d(body);altFoot(body)};
  const _r=renderToday;renderToday=function(){_r.apply(this,arguments);const w=$('altWhen');if(w)w.textContent=altStockWhen();
   // 재고가 새로 들어왔는데 '재고 자료가 없어요' 화면이면 다시 그림
@@ -3041,7 +3041,8 @@ function otcCard(){const s=S.settings||{};const w=document.createElement('div');
   <div class="row"><button class="btn primary" type="button" id="otcSave" ${canWrite?'':'disabled'}>저장</button></div>`;
   c.querySelector('#otcSave').onclick=async()=>{const n={...S.settings,otcRopW:+c.querySelector('#otcR').value,otcFillW:+c.querySelector('#otcF').value};
   if(await saveDoc('settings/main',n)){S.settings=n;toast('일반약 기준을 저장했어요');renderToday();redrawPanel&&redrawPanel()}};return w}
-function buyCard(kind){const U=otcUse();const c=document.createElement('div');c.className='card';const nHb=U&&U.hb?Object.keys(U.hb).length:0;
+function buyCard(kind){return upCard('buy')}
+function buyCardOld(kind){const U=otcUse();const c=document.createElement('div');c.className='card';const nHb=U&&U.hb?Object.keys(U.hb).length:0;
  c.innerHTML=`<h3>${kind||''} 사입현황${upStamp(U&&U.at)}</h3><p class="muted">이팜 사입현황(${kind==='일반약'?'일반약':'전문약'}으로 검색)을 올려 주세요. 조제약·일반약 파일은 약품코드별로 합쳐져서 서로 지워지지 않아요. ${kind==='일반약'?'일반약 판매 속도 계산에 써요':'재고 카드에 평소 주문 습관(몇 개씩, 며칠마다, 재고 얼마일 때)으로 보여 줘요'}. 필요한 칸: 일자 · 약품코드 · 구분 · 총수량 · 재고수량.</p>
   <div class="row"><label class="btn sm primary" for="buyF" role="button" tabindex="0">사입현황 올리기</label><input type="file" id="buyF" accept=".xls,.xlsx" multiple hidden><span class="sub">${nHb?`지금 ${fmt(nHb)}품목 · ${esc(U.from||'')}~${esc(U.to||'')}`:'아직 없음'}</span><button class="btn sm" type="button" id="buyHow" style="margin-left:auto" aria-expanded="false">사입현황 저장법</button></div>
   <ol class="buyhow" id="buyHowBox" hidden><li>재고관리 → 약품거래 및 재고현황</li><li>검색기간 <b>6개월</b> → 분류검색 → 사용약품전체 체크</li><li>분류구분(<b>약품종류</b>) → 검색구분(<b>${kind==='일반약'?'일반':'전문'}</b>) → 조회</li><li>왼쪽 약품들 전체 체크 → 선택약품 조회</li><li><b>사입현황</b> 탭을 누른 채로 미리보기 체크하고 출력</li><li>엑셀 저장</li></ol>`;
@@ -3052,10 +3053,11 @@ function stocksetTabs(){return [['rx','조제약'],['otc','일반약'],['alert',
 {const _ds2=drawSettings;drawSettings=function(body){if(panelState.kind!=='stockset')return _ds2(body);const t=panelState.tab;
  const sub=tab=>{const d=document.createElement('div');d.style.cssText='display:flex;flex-direction:column;gap:12px';body.appendChild(d);panelState.tab=tab;try{_ds2(d)}finally{panelState.tab=t}return d};
  if(t==='rx'){body.innerHTML='';const a=sub('basic');const al=a.querySelector('#sBriefOn');if(al){const card=al.closest('.card'),sv=a.querySelector('#sSave'),st=a.querySelector('#sSize');if(sv&&st)st.closest('.card').appendChild(sv.closest('.row'));card.remove()}
-  sub('files');body.appendChild(buyCard('조제약'));
+  upFilesInto(body);
   // PC: 이팜 엑셀 폴더 칸(이팜에서 재고 가져오기 단추)을 맨 위로 (v0.10.22)
   const fc=[...body.querySelectorAll('.card h3')].find(h=>h.textContent.startsWith('이팜 엑셀 폴더 자동 읽기'));if(fc)body.prepend(fc.closest('.card'));return}
  if(t==='otc'){body.innerHTML='';body.appendChild(otcCard());return}
+ if(t==='files'){body.innerHTML='';upFilesInto(body);return}
  if(t==='alert'){body.innerHTML='';const a=sub('basic');const st=a.querySelector('#sSize');if(st)st.closest('.card').remove();a.prepend(heroCard());return}
  return _ds2(body)}}
 
@@ -3213,10 +3215,15 @@ const expDays=()=>{const v=(S.settings||{}).expDays;return v==null?90:+v};
 // 사입처별 기한 (v0.10.5): settings.expWs {사입처: 일수} — 없으면 기본 expDays
 const expWsDays=()=>{const o=(S.settings||{}).expWs;return o&&typeof o==='object'?o:{}};
 const expDaysFor=(w,N,W)=>{const v=w&&W[w];return v>0?+v:N};
+// 약마다 따로 (v0.10.31): settings.expItem {약품코드: 일수} — 있으면 사입처별·기본보다 먼저
+const expItemDays=()=>{const o=(S.settings||{}).expItem;return o&&typeof o==='object'?o:{}};
+// 일반약 = 조제 기록 없고 이름에 "_(" 없는 약 (일반약 재고 계산 otcModel과 같은 기준)
+const expOtc=i=>{const HI=(S.profile&&S.profile.hist)||{};return !(i.n>0)&&!HI[i.code]&&!String(i.raw||'').includes('_(')};
+const expKind=()=>{try{return localStorage.getItem('cb-exp-kind')||'otc'}catch(e){return 'otc'}};
 const exp8=s=>{const d=String(s??'').replace(/\D/g,'');if(d.length===8&&+d.slice(0,4)>2000&&+d.slice(4,6)>=1&&+d.slice(4,6)<=12)return d;if(d.length===6&&+d.slice(0,4)>2000)return d+'28';return ''};
 async function importExp(u){try{const aoa=readAoa(u);let h=-1;for(let k=0;k<Math.min(aoa.length,30);k++){const r=(aoa[k]||[]).map(H);if(r.includes('유효기간')&&r.includes('약품코드')){h=k;break}}
   if(h<0)throw new Error('유효기간 파일이 아니에요 (약품코드·유효기간 칸이 없어요)');const hd=aoa[h].map(H),c=n=>hd.indexOf(n);const qc=c('총수량')>=0?c('총수량'):c('사입수량'),dc=c('사입일자'),cc=c('현재고'),wc=c('사입거래처');
-  const by={},cur={},psyOf={};for(let k=h+1;k<aoa.length;k++){const r=aoa[k];const code=String(r[c('약품코드')]??'').trim();if(!code)continue;
+  const by={},cur={},psyOf={},inFile=new Set();for(let k=h+1;k<aoa.length;k++){const r=aoa[k];const code=String(r[c('약품코드')]??'').trim();if(!code)continue;inFile.add(code);
    if(cc>=0&&r[cc]!==''&&r[cc]!=null&&cur[code]==null)cur[code]=+r[cc]||0;const q=+r[qc]||0;if(q<=0)continue;
    if(!(code in psyOf))psyOf[code]=PSY.test(String(r[c('약품명')]??''));(by[code]=by[code]||[]).push({d:String(r[dc]??'').replace(/\D/g,''),q,e:exp8(r[c('유효기간')]),w:wc>=0?String(r[wc]??'').trim():''})}
   const l={};let nE=0;Object.entries(by).forEach(([code,a])=>{const st=cur[code]||0;if(st<=0)return;
@@ -3224,7 +3231,10 @@ async function importExp(u){try{const aoa=readAoa(u);let h=-1;for(let k=0;k<Math
    if(psyOf[code])a.sort((x,y)=>(y.e||'0').localeCompare(x.e||'0')||y.d.localeCompare(x.d));else a.sort((x,y)=>y.d.localeCompare(x.d));let rem=st;const m={};
    for(const x of a){if(rem<=0)break;const k=Math.min(x.q,rem);rem-=k;const e=(x.e||'0')+'|'+x.w;m[e]=(m[e]||0)+k}
    l[code]={c:st,l:Object.entries(m).sort((x,y)=>x[0].localeCompare(y[0])).map(([e,q])=>{const [ex,w]=e.split('|');return [ex,Math.round(q*100)/100,w]})};if(Object.keys(m).some(e=>!e.startsWith('0|')))nE++});
-  const doc={src:'약품유효기간리스트',at:Date.now(),n:nE,l};if(await saveDoc('stock/expiry',doc)){toast(`유효기간 ${fmt(nE)}품목을 읽었어요`);renderToday();redrawPanel&&redrawPanel();return{ok:true,kind:'expiry',n:nE}}return{ok:false}
+  // 합치기 (v0.10.31): 파일에 없는 약은 예전 기한을 그대로 둠 → 일반약만·일부만 뽑은 파일을 올려도 다른 약 기한이 안 지워짐. 파일에 있는 약은 새 기한(재고 0이면 뺌)
+  const old=expDoc();let kept=0;if(old&&old.l)Object.entries(old.l).forEach(([code,x])=>{if(!inFile.has(code)&&!l[code]){l[code]=x;kept++}});
+  const nAll=Object.values(l).filter(x=>(x.l||[]).some(z=>z[0]!=='0')).length;
+  const doc={src:'약품유효기간리스트',at:Date.now(),n:nAll,l};if(await saveDoc('stock/expiry',doc)){toast(`유효기간 ${fmt(nE)}품목을 읽었어요${kept?` · 파일에 없는 ${fmt(kept)}품목은 예전 기한 그대로`:''}`);renderToday();redrawPanel&&redrawPanel();return{ok:true,kind:'expiry',n:nE}}return{ok:false}
  }catch(e){toast(e.message||'파일을 읽지 못했어요');return{ok:false}}}
 const isExpHdr=u=>{try{const aoa=readAoa(u);for(let k=0;k<Math.min(aoa.length,30);k++){if((aoa[k]||[]).map(H).includes('유효기간'))return true}}catch(e){}return false};
 // 이 파일에도 "현재고" 칸이 있어서 재고 파일로 잘못 읽히지 않게 (폴더 자동·재고 올리기 둘 다)
@@ -3247,36 +3257,39 @@ const expHidden=(m,e)=>!!m&&(m.k==='skip'||(m.k==='hold'&&Date.now()-m.at<7*864e
 async function expMark(code,k,e){const i=M&&M.byCode[code];const n={...expMarks()};if(k==='undo')delete n[code];else n[code]={k,e:e||'',at:Date.now(),name:i?i.base:(n[code]&&n[code].name)||code};
  Object.keys(n).forEach(c=>{if(n[c].k==='hold'&&Date.now()-n[c].at>7*864e5)delete n[c]});
  if(await saveDoc('exceptions/expiry',{items:n})){renderToday();if(k==='skip')toast(`${i?i.base:''} — 유통기한 알림에서 뺐어요 (아래 "확인·보류·예외한 약"에서 되돌릴 수 있어요)`);redrawPanel&&redrawPanel()}}
-function expModel(){const D=expDoc();if(!D||!D.l||!M)return null;const today=ymd8(new Date()),N=expDays(),W=expWsDays(),U=otcUse(),MK=expMarks(),rows=[];let hid=0;
- M.items.forEach(i=>{const x=D.l[i.code];if(!x||!(i.cur>0))return;
+function expModel(kind){const D=expDoc();if(!D||!D.l||!M)return null;const today=ymd8(new Date()),N=expDays(),W=expWsDays(),IT=expItemDays(),U=otcUse(),MK=expMarks(),rows=[];let hid=0;
+ M.items.forEach(i=>{const x=D.l[i.code];if(!x||!(i.cur>0))return;if(kind&&(kind==='otc')!==expOtc(i))return;
   // 지금 재고만큼, 최근에 들어온 것부터 남아 있다고 봄 (파일 뒤에 늘어난 만큼은 기한 모름)
   // 향정약은 기한 짧은 것부터 쓴다고 봄(v0.10.12, Dw) → 남은 재고 = 기한 긴 묶음부터. 그 외는 먼저 들어온 것부터 씀
   const psy=(i.tags||[]).includes('향정'),src=psy?x.l.map((l,k)=>[l,k]).sort((a,b)=>(a[0][0]==='0')-(b[0][0]==='0')||a[0][0].localeCompare(b[0][0])||a[1]-b[1]).map(a=>a[0]):x.l;
   let rem=Math.min(i.cur,x.c);const lots=[];for(let k=src.length-1;k>=0&&rem>0;k--){const q=Math.min(src[k][1],rem);rem-=q;lots.unshift([src[k][0],q,src[k][2]||''])}
   const d=i.daily>0?i.daily:(U&&U.d&&+U.d[i.code])||0;let used=0,soon=null;
-  for(const [e,q,w] of lots){if(e==='0')continue;const days=dayDiff(today,e),Nw=expDaysFor(w||i.ws,N,W),can=Math.max(0,d*Math.max(days,0)-used),w0=Math.min(q,can);used+=w0;
+  for(const [e,q,w] of lots){if(e==='0')continue;const days=dayDiff(today,e),Nw=IT[i.code]>0?+IT[i.code]:expDaysFor(w||i.ws,N,W),can=Math.max(0,d*Math.max(days,0)-used),w0=Math.min(q,can);used+=w0;
    if(days<=Nw){if(!soon)soon={e,days,q:0,left:0,ws:[]};soon.q+=q;soon.left+=q-w0;if(w&&!soon.ws.includes(w))soon.ws.push(w);if(days<soon.days){soon.e=e;soon.days=days}}}
   if(soon){if(expHidden(MK[i.code],soon.e)){hid++;return}soon.left=Math.round(soon.left*10)/10;soon.q=Math.round(soon.q*10)/10;rows.push({i,d,psy,...soon})}});
  rows.sort((a,b)=>a.days-b.days);const past=rows.filter(r=>r.days<0),left=rows.filter(r=>r.days>=0&&r.left>=1),ok=rows.filter(r=>r.days>=0&&r.left<1);
- return{N,W,D,rows,past,left,ok,MK,hid}}
+ return{N,W,IT,D,rows,past,left,ok,MK,hid,kind}}
 const expView=()=>{try{return localStorage.getItem('cb-exp-view')||'left'}catch(e){return 'left'}};
 const expSort=()=>{try{return localStorage.getItem('cb-exp-sort')||'date'}catch(e){return 'date'}};
 const expDate=e=>`${e.slice(0,4)}.${+e.slice(4,6)}.${+e.slice(6)}`;
 function expTab(){const x=expModel();return x?[['exp','유통기한',x.past.length+x.left.length]]:[['exp','유통기한']]}
 {const _ot=window.otcTab;window.otcTab=otcTab=function(){return (_ot?_ot():[]).concat(expTab())}}
-{const _dst3=drawStock;drawStock=function(body){if(panelState.tab!=='exp')return _dst3(body);if(needStock(body))return;const x=expModel();
+{const _dst3=drawStock;drawStock=function(body){if(panelState.tab!=='exp')return _dst3(body);if(needStock(body))return;const ek=expKind(),xo=expModel('otc'),xr=expModel('rx'),x=ek==='rx'?xr:xo;
  if(!x){body.innerHTML=`<div class="card"><h3>유효기간 자료가 아직 없어요</h3>${expUpHelp(null)}</div>`;expUpWire(body);return}
  const u=r=>esc(r.i.unit||''),wsOf=r=>r.ws&&r.ws.length?'사입처 '+r.ws.join(', '):r.i.ws?'사입처 '+r.i.ws+' (최근 조제 기록)':'사입처 정보 없음',sortWs=expSort()==='ws',
   wsKey=r=>(r.ws&&r.ws[0])||r.i.ws||'',list=(a,kind)=>{if(!sortWs)return a.map(r=>row(r,kind)).join('');const g={};a.forEach(r=>{const k=wsKey(r)||'사입처 정보 없음';(g[k]=g[k]||[]).push(r)});
-   return Object.keys(g).sort((x,y)=>(x==='사입처 정보 없음')-(y==='사입처 정보 없음')||x.localeCompare(y,'ko')).map(k=>`<div class="wsh">${esc(k)} <span class="c">${g[k].length}</span></div>`+g[k].map(r=>row(r,kind)).join('')).join('')},row=(r,kind)=>`<div class="item rb"><div class="nm"><b>${esc(r.i.base)}</b> <span class="sub">${esc(r.i.str||'')}</span><div class="sub">${esc(wsOf(r))}</div><div class="sub">${r.psy?'향정 · ':''}기한 ${expDate(r.e)} · ${r.days<0?`<b style="color:var(--bad)">${fmt(-r.days)}일 지남</b>`:`${fmt(r.days)}일 남음`} · 하루 ${r.d>0?fmt(Math.round(r.d*10)/10)+u(r):'조제 거의 없음'}</div></div><div class="q"><b>${fmt(r.q)}</b> <span class="sub">${u(r)}</span>${kind==='left'?`<div class="sub" style="color:var(--bad);font-weight:600">약 ${fmt(Math.round(r.left))}${u(r)} 남을 듯</div>`:kind==='ok'?'<div class="sub" style="color:var(--ok,#1a7f37)">기한 전에 다 씀</div>':''}</div><div class="ostk"><button class="ob ok" type="button" data-em="${esc(r.i.code)}" data-e="${r.e}" data-k="ok">확인</button><button class="ob hold" type="button" data-em="${esc(r.i.code)}" data-e="${r.e}" data-k="hold">보류</button><button class="ob skip" type="button" data-eskip="${esc(r.i.code)}">예외</button></div></div>`;
+   return Object.keys(g).sort((x,y)=>(x==='사입처 정보 없음')-(y==='사입처 정보 없음')||x.localeCompare(y,'ko')).map(k=>`<div class="wsh">${esc(k)} <span class="c">${g[k].length}</span></div>`+g[k].map(r=>row(r,kind)).join('')).join('')},row=(r,kind)=>`<div class="item rb"><div class="nm"><b>${esc(r.i.base)}</b> <span class="sub">${esc(r.i.str||'')}</span><div class="sub">${esc(wsOf(r))}</div><div class="sub">${r.psy?'향정 · ':''}기한 ${expDate(r.e)} · ${r.days<0?`<b style="color:var(--bad)">${fmt(-r.days)}일 지남</b>`:`${fmt(r.days)}일 남음`} · 하루 ${r.d>0?fmt(Math.round(r.d*10)/10)+u(r):'조제 거의 없음'}</div><div class="sub eday" data-edw="${esc(r.i.code)}"><button class="lnk" type="button" data-eday="${esc(r.i.code)}">${x.IT[r.i.code]?`이 약만 ${fmt(x.IT[r.i.code])}일 전부터 알림 · 바꾸기`:'이 약만 기한 따로 정하기'}</button></div></div><div class="q"><b>${fmt(r.q)}</b> <span class="sub">${u(r)}</span>${kind==='left'?`<div class="sub" style="color:var(--bad);font-weight:600">약 ${fmt(Math.round(r.left))}${u(r)} 남을 듯</div>`:kind==='ok'?'<div class="sub" style="color:var(--ok,#1a7f37)">기한 전에 다 씀</div>':''}</div><div class="ostk"><button class="ob ok" type="button" data-em="${esc(r.i.code)}" data-e="${r.e}" data-k="ok">확인</button><button class="ob hold" type="button" data-em="${esc(r.i.code)}" data-e="${r.e}" data-k="hold">보류</button><button class="ob skip" type="button" data-eskip="${esc(r.i.code)}">예외</button></div></div>`;
  const okV=expView()==='ok',KL={ok:'확인',hold:'보류',skip:'예외'},marked=Object.entries(x.MK).filter(([,m])=>m.k!=='hold'||Date.now()-m.at<7*864e5).sort((a,b)=>b[1].at-a[1].at);
- body.innerHTML=`<p class="muted"><b>확인</b>: 반품·정리했어요(이 기한 묶음은 다시 안 띄움) · <b>보류</b>: 7일 동안 안 보기 · <b>예외</b>: 이 약은 유통기한 알림 안 함.</p><div class="row expsort"><span class="sub">정렬</span><button class="btn sm${sortWs?'':' on'}" type="button" data-es="date" aria-pressed="${!sortWs}">기한 빠른 순</button><button class="btn sm${sortWs?' on':''}" type="button" data-es="ws" aria-pressed="${sortWs}">사입처별</button><span class="expr"><button class="btn sm" type="button" id="expNB" aria-expanded="false" aria-controls="expSetBox">기한 설정 · ${x.N}일${Object.keys(x.W).length?` 외 ${Object.keys(x.W).length}곳`:''}</button><button class="btn sm" type="button" id="expUB" aria-expanded="false" aria-controls="expUpBox">파일 올리기</button></span></div><div id="expSetBox" hidden></div><div id="expUpBox" hidden>${expUpHelp(x.D)}</div><p class="muted">유효기간이 ${x.N}일${Object.keys(x.W).length?`(${Object.entries(x.W).map(([w,d])=>esc(w)+' '+d+'일').join(', ')})`:''} 이내에 끝나는 약이에요. 이팜 파일에는 지금 재고가 언제 들어온 것인지 없어서, 먼저 들어온 약부터 썼다고 보고 계산해요(향정약은 기한 짧은 것부터 썼다고 봐요). "남을 듯"은 최근 6개월 하루 조제량으로 기한까지 다 못 쓸 양이에요 — 반품하거나 먼저 쓰도록 챙겨 주세요.</p>
+ const nb2=v=>v?v.past.length+v.left.length:0;
+ body.innerHTML=`<div class="exkind" role="tablist" aria-label="일반약·전문약"><button type="button" role="tab" data-ek="otc" class="${ek==='rx'?'':'on'}" aria-selected="${ek!=='rx'}">일반약 <span class="c">${nb2(xo)}</span></button><button type="button" role="tab" data-ek="rx" class="${ek==='rx'?'on':''}" aria-selected="${ek==='rx'}">전문약 <span class="c">${nb2(xr)}</span></button></div><p class="muted"><b>확인</b>: 반품·정리했어요(이 기한 묶음은 다시 안 띄움) · <b>보류</b>: 7일 동안 안 보기 · <b>예외</b>: 이 약은 유통기한 알림 안 함.</p><div class="row expsort"><span class="sub">정렬</span><button class="btn sm${sortWs?'':' on'}" type="button" data-es="date" aria-pressed="${!sortWs}">기한 빠른 순</button><button class="btn sm${sortWs?' on':''}" type="button" data-es="ws" aria-pressed="${sortWs}">사입처별</button><span class="expr"><button class="btn sm" type="button" id="expNB" aria-expanded="false" aria-controls="expSetBox">기한 설정 · ${x.N}일${Object.keys(x.W).length?` 외 ${Object.keys(x.W).length}곳`:''}</button><button class="btn sm" type="button" id="expUB" aria-expanded="false" aria-controls="expUpBox">파일 올리기</button></span></div><div id="expSetBox" hidden></div><div id="expUpBox" hidden>${expUpHelp(x.D)}</div><p class="muted">유효기간이 ${x.N}일${Object.keys(x.W).length?`(${Object.entries(x.W).map(([w,d])=>esc(w)+' '+d+'일').join(', ')})`:''} 이내에 끝나는 약이에요${Object.keys(x.IT).length?` (약마다 따로 정한 ${Object.keys(x.IT).length}개는 그 일수)`:''}. 이팜 파일에는 지금 재고가 언제 들어온 것인지 없어서, 먼저 들어온 약부터 썼다고 보고 계산해요(향정약은 기한 짧은 것부터 썼다고 봐요). "남을 듯"은 최근 6개월 하루 조제량으로 기한까지 다 못 쓸 양이에요 — 반품하거나 먼저 쓰도록 챙겨 주세요.</p>
   <div class="expsum" role="group" aria-label="유통기한 한눈에"><em class="xh">한눈에</em><span class="xc"><i class="dot-warn"></i><em>${x.N}일 이내</em><b>${x.rows.length}</b></span><span class="xc"><i class="${x.past.length+x.left.length?'dot-bad':'dot-ok'}"></i><em>다 못 쓸 약</em><b${x.past.length+x.left.length?' class="bad"':''}>${x.past.length+x.left.length}</b></span><span class="xc"><i class="dot-ok"></i><em>다 쓸 약</em><b>${x.ok.length}</b></span></div>
   ${x.past.length?`<div class="card"><h3>기한 지남 <span class="c">${x.past.length}</span></h3>${list(x.past,'past')}</div>`:''}
   <div class="card"><div class="exth" role="tablist"><button type="button" role="tab" class="${okV?'':'on'}" data-ev="left" aria-selected="${!okV}">기한 전에 다 못 쓸 것 같은 약 <span class="c">${x.left.length}</span></button><button type="button" role="tab" class="${okV?'on':''}" data-ev="ok" aria-selected="${okV}">다 쓸 것 같은 약 <span class="c">${x.ok.length}</span></button></div>${okV?(x.ok.length?list(x.ok,'ok'):'<p class="muted">없어요.</p>'):(x.left.length?list(x.left,'left'):'<p class="muted">없어요.</p>')}</div>
   ${marked.length?`<div class="card dnl"><h3>확인·보류·예외한 약 <span class="c">${marked.length}</span></h3><p class="sub">확인: 더 늦은 기한의 약이 임박하면 다시 떠요 · 보류: 7일 뒤 다시 떠요 · 예외: 되돌릴 때까지 안 떠요.</p>${marked.map(([c,m])=>`<div class="drow"><span>${esc(m.name||c)} <span class="sub">${KL[m.k]||''}${m.e&&m.k==='ok'?' · 기한 '+expDate(m.e):''}</span></span><button class="btn sm" type="button" data-eundo="${esc(c)}">되돌리기</button></div>`).join('')}</div>`:''}
   <p class="sub">유효기간 자료 ${new Date(x.D.at).getMonth()+1}/${new Date(x.D.at).getDate()} 올림 · ${fmt(x.D.n||0)}품목 · 재고 ${dateLabel(M.date)} 기준</p>`;
  body.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>expMark(b.dataset.em,b.dataset.k,b.dataset.e));
+ body.querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('cb-exp-kind',b.dataset.ek)}catch(e){}redrawPanel&&redrawPanel()});
+ body.querySelectorAll('[data-eday]').forEach(b=>b.onclick=()=>expDayEdit(b.closest('[data-edw]'),b.dataset.eday));
  body.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('cb-exp-view',b.dataset.ev)}catch(e){}redrawPanel&&redrawPanel()});
  body.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('cb-exp-sort',b.dataset.es)}catch(e){}redrawPanel&&redrawPanel()});
  const nb=body.querySelector('#expNB'),sb=body.querySelector('#expSetBox'),ub=body.querySelector('#expUB'),ux=body.querySelector('#expUpBox'),tg=(b,x,o)=>{x.hidden=!o;b.setAttribute('aria-expanded',o)};
@@ -3286,19 +3299,28 @@ function expTab(){const x=expModel();return x?[['exp','유통기한',x.past.leng
  body.querySelectorAll('[data-eskip]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='정말?';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='예외'}},3000);return}expMark(b.dataset.eskip,'skip')})}}
 // 유통기한 탭 "파일 올리기": 어떤 파일인지 설명 + 고르기 (재고 설정 › 조제약 카드와 같은 importExp)
 function expUpHelp(D){return `<p class="sub" style="margin:0 0 6px"><b>이팜 "약품유효기간리스트"</b> 엑셀 파일을 올려 주세요. 약마다 언제 들어왔고(사입일자) 유효기간이 언제인지 적힌 목록이에요.</p>
- <ul class="sub" style="margin:0 0 8px;padding-left:18px"><li>필요한 칸: 사입일자 · 약품코드 · 약품명 · 총수량 · 유효기간 · 현재고 (사입거래처가 있으면 사입처별로도 봐요)</li><li>재고 파일(재고현황·조제약품현황)과는 다른 파일이에요.</li><li>올릴 때마다 지금 재고 기준으로 새로 계산해요. 유효기간을 고쳤거나 약이 새로 들어왔으면 다시 올려 주세요.</li></ul>
- <div class="row"><label class="btn sm primary" for="expUF" role="button" tabindex="0">파일 고르기</label><input type="file" id="expUF" accept=".xls,.xlsx" hidden><span class="sub">${D?`지금 자료: ${new Date(D.at).getMonth()+1}/${new Date(D.at).getDate()} 올림 · ${fmt(D.n||0)}품목`:'아직 없음'}</span></div>`}
-function expUpWire(box){const f=box&&box.querySelector('#expUF');if(!f)return;const l=box.querySelector('label[for=expUF]');if(l)l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.click()}};
- f.onchange=async e=>{const x=e.target.files[0];e.target.value='';if(x)await importExp(new Uint8Array(await x.arrayBuffer()))}}
+ <ul class="sub" style="margin:0 0 8px;padding-left:18px"><li>필요한 칸: 사입일자 · 약품코드 · 약품명 · 총수량 · 유효기간 · 현재고 (사입거래처가 있으면 사입처별로도 봐요)</li><li>재고 파일(재고현황·조제약품현황)과는 다른 파일이에요.</li><li>파일에 있는 약만 새 기한으로 바뀌고, 파일에 없는 약은 예전 기한이 그대로 남아요. 유효기간을 고쳤거나 약이 새로 들어왔으면 다시 올려 주세요.</li></ul>
+ <div class="upmount"></div>`}
+function expUpWire(box){const m=box&&box.querySelector('.upmount');if(m)m.replaceWith(upCard('exp',true))}
 // 기한 설정 칸: 기본 일수 직접 입력 + 사입처별 일수 (유통기한 탭과 재고 설정 › 조제약 카드에서 같이 씀)
 function expWsList(){const D=expDoc(),set=new Set();if(D&&D.l)Object.values(D.l).forEach(x=>(x.l||[]).forEach(l=>{if(l[2])set.add(l[2])}));if(M)M.items.forEach(i=>{if(i.ws)set.add(i.ws)});return [...set].sort((a,b)=>a.localeCompare(b,'ko'))}
-function expSetBox(){const c=document.createElement('div');c.className='expset';let W=Object.entries(expWsDays()),N0=expDays();
+function expSetBox(){const c=document.createElement('div');c.className='expset';let W=Object.entries(expWsDays()),N0=expDays(),IL=Object.entries(expItemDays());const inm=code=>{const i=M&&M.byCode[code];return i?i.base:code};
  const ok=v=>Number.isFinite(v)&&v>=1&&v<=1000,draw=()=>{c.innerHTML=`<div class="sub" style="margin:0 0 4px">유효기간이 이만큼 남으면 임박으로 봐요</div><div class="wsd"><span class="wn">기본</span><span class="dn"><input type="number" id="expD" min="1" max="1000" inputmode="numeric" value="${N0}"> 일</span><span class="wsp"></span></div>
   <div class="sub" style="margin:8px 0 4px">사입처마다 따로 정하기 (예: 세화 210일)</div>
   ${W.map(([w,d],k)=>`<div class="wsd"><span class="wn">${esc(w)}</span><span class="dn"><input type="number" min="1" max="1000" inputmode="numeric" data-wk="${k}" value="${d}"> 일</span><button class="btn sm" type="button" data-wdel="${k}">빼기</button></div>`).join('')}
   <div class="wsd"><span class="wsac"><input id="expWsN" placeholder="사입처 이름 (목록에서 고르기)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="expWsDrop"><span class="wsdrop" id="expWsDrop" role="listbox" hidden></span></span><span class="dn"><input type="number" id="expWsD" min="1" max="1000" inputmode="numeric" placeholder="일수"> 일</span><button class="btn sm" type="button" id="expWsAdd">추가</button></div>
+  <div class="sub" style="margin:8px 0 4px">약마다 따로 정하기 (사입처별·기본보다 먼저 써요)</div>
+  ${IL.map(([code,d],k)=>`<div class="wsd"><span class="wn">${esc(inm(code))}</span><span class="dn"><input type="number" min="1" max="1000" inputmode="numeric" data-ik="${k}" value="${d}"> 일</span><button class="btn sm" type="button" data-idel="${k}">빼기</button></div>`).join('')}
+  <div class="wsd"><span class="wsac"><input id="expItN" placeholder="약 이름 (목록에서 고르기)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="expItDrop"><span class="wsdrop" id="expItDrop" role="listbox" hidden></span></span><span class="dn"><input type="number" id="expItD" min="1" max="1000" inputmode="numeric" placeholder="일수"> 일</span><button class="btn sm" type="button" id="expItAdd">추가</button></div>
   <div class="row" style="margin-top:8px"><button class="btn primary" type="button" id="expSave" ${canWrite?'':'disabled'}>저장</button></div>`;
-  const keep=()=>{N0=+c.querySelector('#expD').value;c.querySelectorAll('[data-wk]').forEach(e=>{W[+e.dataset.wk][1]=+e.value})};
+  const keep=()=>{N0=+c.querySelector('#expD').value;c.querySelectorAll('[data-wk]').forEach(e=>{W[+e.dataset.wk][1]=+e.value});c.querySelectorAll('[data-ik]').forEach(e=>{IL[+e.dataset.ik][1]=+e.value})};
+  c.querySelectorAll('[data-idel]').forEach(b=>b.onclick=()=>{keep();IL.splice(+b.dataset.idel,1);draw()});
+  // 약 고르기: 유효기간 자료가 있는 약만
+  {const D=expDoc(),inp=c.querySelector('#expItN'),drop=c.querySelector('#expItDrop'),cands=M?M.items.filter(i=>D&&D.l&&D.l[i.code]):[];let pickC='';
+   const show=()=>{const q=norm(inp.value);pickC='';const m=q?cands.filter(i=>i.hay.includes(q)&&!IL.some(([x])=>x===i.code)).slice(0,20):[];drop.innerHTML=m.length?m.map(i=>`<button type="button" role="option" data-ipick="${esc(i.code)}">${esc(i.base)} <span class="sub">${esc(i.str||'')}</span></button>`).join(''):q?'<span class="none">유효기간 자료가 있는 약만 고를 수 있어요</span>':'';drop.hidden=!q;inp.setAttribute('aria-expanded',String(!!q));
+    drop.querySelectorAll('[data-ipick]').forEach(b=>b.onmousedown=e=>{e.preventDefault();pickC=b.dataset.ipick;inp.value=inm(pickC);drop.hidden=true;c.querySelector('#expItD').focus()})};
+   inp.oninput=show;inp.onblur=()=>setTimeout(()=>{drop.hidden=true},120);
+   c.querySelector('#expItAdd').onclick=()=>{keep();const d=+c.querySelector('#expItD').value;if(!pickC){toast('약을 목록에서 골라 주세요');inp.focus();return}if(!ok(d)){toast('일수를 1~1000 사이로 넣어 주세요');return}IL.push([pickC,d]);draw()}}
   c.querySelectorAll('[data-wdel]').forEach(b=>b.onclick=()=>{keep();W.splice(+b.dataset.wdel,1);draw()});
   // 사입처 자동완성: 유효기간 파일·조제 기록에 있는 사입처만 고를 수 있음(오타 막기)
   const all=expWsList(),inp=c.querySelector('#expWsN'),drop=c.querySelector('#expWsDrop'),nk=t=>t.replace(/\s|\(주\)|㈜/g,'').toLowerCase(),
@@ -3311,12 +3333,10 @@ function expSetBox(){const c=document.createElement('div');c.className='expset';
   c.querySelector('#expWsAdd').onclick=()=>{keep();const w=inp.value.trim(),d=+c.querySelector('#expWsD').value;if(!w){toast('사입처를 목록에서 골라 주세요');return}if(!valid(w)&&!W.some(([x])=>x===w)){toast('목록에 있는 사입처만 넣을 수 있어요');inp.focus();return}if(!ok(d)){toast('일수를 1~1000 사이로 넣어 주세요');return}const k=W.findIndex(([x])=>x===w);if(k>=0)W[k][1]=d;else W.push([w,d]);draw()};
   c.querySelector('#expSave').onclick=async()=>{keep();const n0=+c.querySelector('#expD').value;if(!ok(n0)||W.some(([,d])=>!ok(d))){toast('일수를 1~1000 사이로 넣어 주세요');return}
    const pend=c.querySelector('#expWsN').value.trim(),pd=+c.querySelector('#expWsD').value;if(pend&&ok(pd)&&valid(pend))W.push([pend,pd]);
-   const n={...S.settings,expDays:n0,expWs:Object.fromEntries(W)};if(await saveDoc('settings/main',n)){S.settings=n;renderToday();toast('유통기한 기준을 저장했어요');redrawPanel&&redrawPanel()}}};
+   if(IL.some(([,d])=>!ok(d))){toast('일수를 1~1000 사이로 넣어 주세요');return}const n={...S.settings,expDays:n0,expWs:Object.fromEntries(W),expItem:Object.fromEntries(IL)};if(await saveDoc('settings/main',n)){S.settings=n;renderToday();toast('유통기한 기준을 저장했어요');redrawPanel&&redrawPanel()}}};
  draw();return c}
 function expCard(){const s=S.settings||{},D=expDoc(),v=expDays();const c=document.createElement('div');c.className='card';c.id='expCard';
- c.innerHTML=`<h3>유통기한${upStamp(D&&D.at)}</h3><p class="muted">이팜 "약품유효기간리스트" 엑셀을 올리면 재고 › 유통기한 탭과 첫 화면에 임박한 약을 보여 주고, 매일 재고 알림에도 넣어요. PC 폴더에 넣어 두면 알아서 읽어요. 필요한 칸: 사입일자 · 약품코드 · 총수량 · 유효기간 · 현재고.</p>
-  <div class="row"><label class="btn sm primary" for="expF" role="button" tabindex="0">유효기간 파일 올리기</label><input type="file" id="expF" accept=".xls,.xlsx" hidden><span class="sub">${D?`지금 ${fmt(D.n||0)}품목 · ${new Date(D.at).getMonth()+1}/${new Date(D.at).getDate()} 올림`:'아직 없음'}</span></div>`;c.appendChild(expSetBox());
- c.querySelector('#expF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await importExp(new Uint8Array(await f.arrayBuffer()))};
+ c.innerHTML=`<h3>유통기한${upStamp(D&&D.at)}</h3><p class="muted">이팜 "약품유효기간리스트" 엑셀을 올리면 재고 › 유통기한 탭과 첫 화면에 임박한 약을 보여 주고, 매일 재고 알림에도 넣어요. 파일은 위 "이팜 파일 올리기" 단추로 올려요.${D?` 지금 ${fmt(D.n||0)}품목.`:''}</p>`;c.appendChild(expSetBox());
  return c}
 {const _ds6=drawSettings;drawSettings=function(body){_ds6(body);if(panelState.kind==='stockset'&&panelState.tab==='rx')body.appendChild(expCard())}}
 // 첫 화면: 오늘의 재고 아래 한 줄 (임박한 약이 있을 때만)
@@ -3466,6 +3486,120 @@ function todayBgOff(){const t=$('today');if(!t||t.hidden)return;
 setTimeout(todayBgOff,0);
 (()=>{const st=document.createElement('style');st.textContent=`.today:not(.empty):hover{filter:none}.today:not(.empty):active{transform:none}.today:not(.empty) .d .go{cursor:pointer}.today:not(.empty) .d .go:not(.xlgo):hover,.today:not(.empty) .d .go:not(.xlgo):focus-visible{filter:brightness(1.15);outline:none}`;document.head.appendChild(st)})();
 
+/* ===== 이팜 파일 올리기 하나로 · 올리기 전 확인 · 자동 백업과 되돌리기 (v0.10.31) =====
+   어느 단추로 올려도 같은 순서: 파일 고르기 → 무슨 파일인지 알아보고 미리보기(품목 수, 지금 자료와 비교, 크게 줄면 경고) → 저장 → 바뀌기 전 자료를 보관(종류별 최근 3번) → "되돌리기".
+   보관은 이 기기 안(IndexedDB cb-upback)에만 해서 Firebase 읽기·쓰기가 늘지 않음. 되돌리면 그 자료를 다시 저장하므로 다른 기기에도 퍼짐.
+   PC 폴더 자동 읽기(이팜에서 재고 가져오기 포함)는 확인 창 없이 읽되, 백업은 똑같이 함. */
+const UP_PATHS=['stock/current','stock/previous','profile/current','profile/season','stock/packs','stock/otcuse','stock/expiry','stock/daily','stock/kpi','exceptions/returned'];
+const UP_LABEL={use:'재고현황및재고수정',disp:'조제약품현황',usage:'재고현황및재고수정 (사용량)',stock:'재고현황',exp:'약품유효기간리스트',buy:'사입현황',season:'조제약품현황 (작년 같은 시기)'};
+const UP_GROUP={use:'stock',disp:'stock',usage:'stock',stock:'stock',exp:'exp',buy:'buy',season:'season'};
+let UPB=null,upQ=Promise.resolve(),UPPEND=null;const UPBK={};
+{const _sd=saveDoc;saveDoc=async function(path,data){if(UPB&&UP_PATHS.includes(path)&&!(path in UPB.before)){let o=null;try{o=DESKDB?DESKDB.get(path):null}catch(e){}UPB.before[path]=o==null?null:JSON.parse(JSON.stringify(o))}return _sd.apply(this,arguments)}}
+const upIdb=()=>new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('idb'));const q=indexedDB.open('cb-upback',1);q.onupgradeneeded=()=>q.result.createObjectStore('g');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+async function upBkGet(g){try{const d=await upIdb();return await new Promise(r=>{const t=d.transaction('g').objectStore('g').get(g);t.onsuccess=()=>r(t.result||[]);t.onerror=()=>r([])})}catch(e){return []}}
+async function upBkSet(g,a){try{const d=await upIdb();await new Promise(r=>{const t=d.transaction('g','readwrite');t.objectStore('g').put(a,g);t.oncomplete=r;t.onerror=r;t.onabort=r})}catch(e){}UPBK[g]=a.map(x=>({at:x.at,name:x.name,label:x.label}))}
+async function upBkLoad(){for(const g of ['stock','exp','buy','season'])UPBK[g]=(await upBkGet(g)).map(x=>({at:x.at,name:x.name,label:x.label}))}
+const upQueue=fn=>{const p=upQ.then(fn,fn);upQ=p.catch(()=>{});return p};
+const upRedraw=()=>{if(redrawPanel&&['stockset','stock','alt'].includes(panelState.kind))redrawPanel()};
+// 파일 하나 읽기 = 한 묶음. 그동안 바뀌는 자료의 '바뀌기 전' 모습을 모아 두었다가 끝나면 보관
+function upSession(kind,name,fn){return upQueue(async()=>{const g=UP_GROUP[kind]||'stock';UPB={before:{}};let r;
+ try{r=await fn()}finally{const b=UPB.before;UPB=null;if(Object.keys(b).length){const a=await upBkGet(g);a.push({at:Date.now(),name:name||'',label:UP_LABEL[kind]||'',before:b});while(a.length>3)a.shift();await upBkSet(g,a);upRedraw()}}
+ return r})}
+async function upUndo(g){return upQueue(async()=>{const a=await upBkGet(g);const x=a.pop();if(!x){toast('되돌릴 자료가 없어요');return false}let n=0;
+ for(const [p,d] of Object.entries(x.before)){if(d==null)continue;if(await saveDoc(p,d)){n++;try{DESKDB.applyRemote(p,d)}catch(e){}}}
+ await upBkSet(g,a);try{M=buildModel()}catch(e){}renderToday();upRedraw();
+ const t=new Date(x.at);toast(n?`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}에 올린 ${x.label||'파일'} 전으로 되돌렸어요`:'처음 올린 파일이라 되돌릴 예전 자료가 없어요');return n>0})}
+// 무슨 파일인지 + 미리보기 줄
+function upDetect(u){let aoa;try{aoa=readAoa(u)}catch(e){return{kind:'bad',msg:'엑셀 파일을 읽지 못했어요.'}}
+ const top=aoa.slice(0,40).map(r=>(r||[]).map(H));if(top.some(r=>r.some(x=>/처방전교부번호|수진자|주민/.test(x))))return{kind:'bad',msg:'환자 정보가 들어 있는 파일이라 받지 않아요.'};
+ const lines=[];let warn='',soft=false;const pct=(a,b)=>b>0&&a<b*0.7;
+ const codes=(h,cc,ok)=>{const s=new Set();if(cc<0)return s;for(let k=h+1;k<aoa.length;k++){const r=aoa[k]||[];const c=String(r[cc]??'').trim();if(c&&(!ok||ok(r)))s.add(c)}return s};
+ if(isExpHdr(u)){let h=-1;for(let k=0;k<Math.min(aoa.length,30);k++){const r=(aoa[k]||[]).map(H);if(r.includes('유효기간')&&r.includes('약품코드')){h=k;break}}
+  if(h<0)return{kind:'bad',msg:'유효기간 파일 같은데 약품코드·유효기간 칸을 찾지 못했어요.'};const hd=aoa[h].map(H),cc=hd.indexOf('약품코드'),sc=hd.indexOf('현재고');
+  const all=codes(h,cc),seen=new Set(),inSt=new Set();if(sc>=0)for(let k=h+1;k<aoa.length;k++){const r=aoa[k]||[],c=String(r[cc]??'').trim();if(!c||seen.has(c)||r[sc]===''||r[sc]==null)continue;seen.add(c);if(+r[sc]>0)inSt.add(c)}
+  const D=expDoc(),old=D&&D.l?Object.keys(D.l):[],keep=old.filter(c=>!all.has(c)).length;
+  lines.push(`재고 있는 약 <b>${fmt(inSt.size)}</b>품목의 유효기간`);
+  if(old.length)lines.push(`지금 자료 ${fmt(old.length)}품목 → 파일에 있는 약은 새 기한으로 바뀌고, 파일에 없는 <b>${fmt(keep)}</b>품목은 예전 기한 그대로 둬요`);
+  if(pct(inSt.size,old.length)){warn='지금 자료보다 약이 훨씬 적어요. 일반약만 또는 일부만 뽑은 파일일 수 있어요. 그래도 예전 기한은 지워지지 않아요.';soft=true}
+  return{kind:'exp',lines,warn,soft}}
+ for(let k=0;k<Math.min(aoa.length,30);k++){const r=(aoa[k]||[]).map(H);if(r.includes('일자')&&r.includes('약품코드')&&r.includes('재고수량')){const dc=r.indexOf('일자');let f='',t='';
+   const n=codes(k,r.indexOf('약품코드'),x=>{const d=String(x[dc]??'').replace(/\D/g,'');if(d.length===8){if(!f||d<f)f=d;if(!t||d>t)t=d}return true}).size;const U=otcUse();
+   lines.push(`사입 기록 <b>${fmt(n)}</b>품목${f?` · ${dateLabel(f)}~${dateLabel(t)}`:''}`);lines.push(`예전 사입현황${U&&U.hb?`(${fmt(Object.keys(U.hb).length)}품목)`:''}과 합쳐져요. 지워지는 자료는 없어요`);return{kind:'buy',lines}}}
+ const {h,nc}=findHdr(aoa);if(h<0)return{kind:'bad',msg:'어떤 파일인지 모르겠어요. 아래 "이팜에서 파일 저장하는 법"에 있는 파일만 받아요.'};
+ const hd=aoa[h].map(H),cc=hd.indexOf('약품코드'),rng=searchRange(aoa,h),named=r=>{const v=String(r[nc]??'').trim();return v&&isNaN(+v)};
+ const stockN=S.stock&&S.stock.rows?S.stock.rows.filter(r=>r[5]>0).length:0,stockD=S.stock&&S.stock.date;
+ const dateChk=d=>{if(d&&stockD&&d<stockD){warn=`지금 재고(${dateLabel(stockD)})보다 예전 날짜 파일이에요. 어제 파일을 잘못 고르지 않았는지 확인해 주세요.`}};
+ if(isUseHdr(u)){const qc=hd.includes('현재고')?hd.indexOf('현재고'):hd.indexOf('재고량');const n=codes(h,cc,r=>named(r)&&+r[qc]>0).size,to=rng&&rng.to;
+  lines.push(`재고 있는 약 <b>${fmt(n)}</b>품목${to?` · ${dateLabel(to)} 기준`:''}`);if(stockN)lines.push(`지금 재고: ${dateLabel(stockD)} · ${fmt(stockN)}품목`);lines.push('재고와 사용량(적정재고 계산)이 같이 바뀌어요');
+  if(pct(n,stockN))warn='지금 재고보다 약이 훨씬 적어요. 일부 약만 뽑은 파일이면 저장하지 마세요.';else dateChk(to);return{kind:'use',lines,warn}}
+ if(hd.includes('조제수량')){const n=codes(h,cc,named).size;
+  if(rng&&dayDiff(rng.to,ymd8(new Date()))>300){lines.push(`작년 ${dateLabel(rng.from)}~${dateLabel(rng.to)} 조제 <b>${fmt(n)}</b>품목`);lines.push('작년 이맘때 많이 나간 약을 미리 준비하는 데만 써요');return{kind:'season',lines}}
+  const P=S.profile&&S.profile.items?Object.values(S.profile.items).filter(x=>x.n>0).length:0;
+  lines.push(`조제한 약 <b>${fmt(n)}</b>품목${rng?` · ${dateLabel(rng.from)}~${dateLabel(rng.to)} (${rng.days}일)`:''}`);if(P)lines.push(`지금 자료: ${fmt(P)}품목`);
+  lines.push(hd.includes('재고총량')?'적정재고를 다시 계산하고, 조제약 재고도 이 파일 날짜로 바뀌어요':'적정재고를 다시 계산해요');
+  if(pct(n,P))warn='지금 자료보다 조제한 약이 훨씬 적어요. 검색기간(6개월)을 확인해 주세요.';else if(hd.includes('재고총량'))dateChk(rng&&rng.to);return{kind:'disp',lines,warn}}
+ if(hd.includes('사용량')){const n=codes(h,cc,named).size;lines.push(`사용량 <b>${fmt(n)}</b>품목${rng?` · ${rng.days}일`:''}`);lines.push('적정재고를 다시 계산해요 (재고 숫자는 안 바뀌어요)');return{kind:'usage',lines}}
+ if(hd.includes('현재고')){const qc=hd.indexOf('현재고'),n=codes(h,cc,r=>named(r)&&+r[qc]>0).size;const meta=String(aoa.slice(0,h).flat().find(x=>/검색기간|재고금액/.test(String(x)))||''),dm=meta.match(/~\s*(\d{8})/),to=dm&&dm[1];
+  lines.push(`재고 있는 약 <b>${fmt(n)}</b>품목${to?` · ${dateLabel(to)} 기준`:''}`);if(stockN)lines.push(`지금 재고: ${dateLabel(stockD)} · ${fmt(stockN)}품목`);
+  if(pct(n,stockN))warn='지금 재고보다 약이 훨씬 적어요. 일부 약만 뽑은 파일이면 저장하지 마세요.';else dateChk(to);return{kind:'stock',lines,warn}}
+ return{kind:'bad',msg:'어떤 파일인지 모르겠어요. 아래 "이팜에서 파일 저장하는 법"에 있는 파일만 받아요.'}}
+function upImport(kind,u){return kind==='exp'?importExp(u):kind==='buy'?importBuy(u):kind==='use'?importUseStock(u,'upload'):kind==='stock'?importStock0(u,'upload'):importDisp(u)}
+async function upPick(f){if(!f)return;if(!window.XLSX){toast('엑셀 읽기 도구를 불러오지 못했어요. 새로고침 후 다시 해 주세요');return}
+ const u=new Uint8Array(await f.arrayBuffer());UPPEND={u,name:f.name,info:upDetect(u)};upFill()}
+function upPrevHtml(){const p=UPPEND;if(!p)return '';const x=p.info;
+ if(x.kind==='bad')return `<div class="upprev bad"><b>${esc(p.name)}</b><p>${esc(x.msg)}</p><div class="row"><button class="btn sm" type="button" data-upno>닫기</button></div></div>`;
+ return `<div class="upprev${x.warn&&!x.soft?' bad':''}"><b>"${esc(UP_LABEL[x.kind])}" 파일이에요</b> <span class="sub">${esc(p.name)}</span><ul>${x.lines.map(l=>`<li>${l}</li>`).join('')}</ul>${x.warn?`<p class="upwarn${x.soft?' soft':''}">${esc(x.warn)}</p>`:''}
+  <p class="sub">저장하기 전 자료는 이 기기에 보관해 두어서 "되돌리기"로 돌아갈 수 있어요.</p><div class="row"><button class="btn primary sm" type="button" data-upgo ${canWrite&&!p.busy?'':'disabled'}>${p.busy?'저장하는 중…':x.warn&&!x.soft?'그래도 저장':'저장'}</button><button class="btn sm" type="button" data-upno>취소</button></div></div>`}
+function upFill(){document.querySelectorAll('.upslot').forEach(s=>{s.innerHTML=upPrevHtml();const no=s.querySelector('[data-upno]'),go=s.querySelector('[data-upgo]');
+ if(no)no.onclick=()=>{UPPEND=null;upFill()};
+ if(go)go.onclick=async()=>{const p=UPPEND;if(!p||p.busy)return;p.busy=true;upFill();await upSession(p.info.kind,p.name,()=>upImport(p.info.kind,p.u));UPPEND=null;upFill();upRedraw()}})}
+function upWire(root){root.querySelectorAll('input[type=file][data-upin]').forEach(inp=>{inp.onchange=async e=>{const f=e.target.files[0];e.target.value='';await upPick(f)};
+  const l=inp.id&&root.querySelector(`label[for="${inp.id}"]`);if(l)l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}}});
+ root.querySelectorAll('[data-upundo]').forEach(b=>b.onclick=()=>{const g=b.dataset.upundo,x=(UPBK[g]||[]).slice(-1)[0];if(!x)return;
+  if(!b.classList.contains('arm')){const t=new Date(x.at);b.classList.add('arm');b.textContent=`한 번 더 누르면 ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 올리기 전으로`;setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='되돌리기'}},4000);return}
+  b.disabled=true;upUndo(g)});
+ upFill()}
+// 파일별 마지막으로 올린 때 + 되돌리기
+function upRows(only){const D=expDoc(),U=otcUse();const rows=[
+  ['stock','매일','재고현황및재고수정','재고·부족·사용량',S.stock&&S.stock.savedAt],
+  ['stock2','매일','조제약품현황','적정재고 계산(조제 건수·사입처·단가)',S.profile&&S.profile.savedAt],
+  ['exp','한 달에 한 번','약품유효기간리스트','유통기한 임박',D&&D.at],
+  ['buy','한 달에 한 번','사입현황 (전문·일반)','주문 습관·일반약 판매 속도',U&&U.at],
+  ['season','선택','조제약품현황 (작년 같은 시기)','계절 준비',S.season&&S.season.savedAt]].filter(r=>!only||r[0]===only);
+ return `<div class="uprows">${rows.map(([g,f,n,use,at])=>{const bk=g==='stock2'?null:UPBK[g];return `<div class="uprow"><span class="upf">${f}</span><span class="upn"><b>${n}</b><span class="sub">${use}</span></span><span class="upa">${at?upStamp(at):'<span class="upst">아직 없음</span>'}${bk&&bk.length&&canWrite?`<button class="btn sm" type="button" data-upundo="${g}" title="${g==='stock'?'재고·조제 파일을 올리기 전으로':''}">되돌리기</button>`:''}</span></div>`}).join('')}</div>`}
+const UP_HOW=`<details class="uphow"><summary>이팜에서 파일 저장하는 법</summary><ul>
+ <li><b>재고현황및재고수정</b> (매일): 재고관리 → 재고현황 및 재고 수정 → 기간설정(6개월) → 검색상세(사용약품전체) → 재고조회구분(현재고(+)) → 조회 → 미리보기 체크 → 출력 → 변환 → XLSX</li>
+ <li><b>조제약품현황</b> (매일): 조제관리 → 조제내역현황 → 기간설정(6개월) → <b>조제약품별</b> 탭 → 조회 → 미리보기 → 출력 → 변환 → XLSX</li>
+ <li><b>약품유효기간리스트</b> (한 달에 한 번): 유효기간 목록 화면에서 엑셀로 저장. 사입일자·약품코드·총수량·유효기간·현재고 칸이 있으면 돼요.</li>
+ <li><b>사입현황</b> (한 달에 한 번): 재고관리 → 약품거래 및 재고현황 → 검색기간 6개월 → 분류검색 사용약품전체 → 분류구분 약품종류 → 검색구분 전문(또는 일반) → 조회 → 왼쪽 약 전체 체크 → 선택약품 조회 → 사입현황 탭에서 미리보기 체크 후 출력 → 엑셀 저장</li>
+ <li><b>작년 같은 시기</b> (선택): 조제약품현황을 작년 오늘부터 한 달 뒤까지로 뽑아요.</li></ul></details>`;
+function upCard(hint,bare){const c=document.createElement('div');c.className=bare?'upcard':'card upcard';const id='upF'+Math.random().toString(36).slice(2,7);
+ const say=hint==='exp'?'약품유효기간리스트를 골라 주세요.':hint==='buy'?'이팜 사입현황(일반약·전문약)을 골라 주세요. 예전 것과 합쳐져요.':`이팜 파일은 모두 이 단추 하나로 올려요. 무슨 파일인지 알아서 구분하고, 저장하기 전에 한 번 보여 드려요.${window.desk&&window.desk.epharmStock?' 매일 파일 두 개는 위 "이팜에서 재고 가져오기"가 알아서 해요.':''}`;
+ c.innerHTML=`${bare?'':`<h3>${hint==='buy'?'사입현황 올리기':'이팜 파일 올리기'}</h3>`}<p class="muted">${say}</p>
+  <div class="row"><label class="btn primary${bare?' sm':''}" for="${id}" role="button" tabindex="0">파일 고르기</label><input type="file" id="${id}" accept=".xls,.xlsx" data-upin hidden></div>
+  <div class="upslot"></div>${upRows(hint==='exp'?'exp':hint==='buy'?'buy':'')}${hint?'':UP_HOW+'<p class="sub">환자 정보가 든 파일(대체조제 내역 등)은 받지 않아요.</p>'}`;
+ upWire(c);return c}
+function upFilesInto(body){if(window.deskFolderCard){const w=document.createElement('div');w.innerHTML=deskFolderCard();const fc=w.firstElementChild;body.appendChild(fc);window.bindDeskFolder&&bindDeskFolder(fc)}body.appendChild(upCard(''))}
+(()=>{const st=document.createElement('style');st.textContent=`.upcard .upslot:empty{display:none}.upprev{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card-2,var(--bg))}
+.upprev ul{margin:6px 0;padding-left:18px}.upprev li{margin:2px 0}.upprev.bad{border-color:var(--bad)}.upwarn{color:var(--bad);font-weight:600;margin:6px 0}.upwarn.soft{color:var(--warn,#b26b00)}
+.uprows{display:flex;flex-direction:column;gap:2px;margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.uprow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0}
+.upf{font-size:12px;color:var(--ink-3);min-width:76px}.upn{display:flex;flex-direction:column}.upa{display:flex;gap:6px;align-items:center;justify-content:flex-end}.upa .upst{margin-left:0}
+.uphow{margin-top:8px}.uphow summary{cursor:pointer;color:var(--ink-2)}.uphow ul{padding-left:18px;margin:6px 0}.uphow li{margin:4px 0;font-size:13px}
+.altfoot .upslot{width:100%}`;document.head.appendChild(st)})();
+setTimeout(()=>upBkLoad().then(()=>upRedraw()),1500);
+// PC 폴더 자동 읽기도 백업 (확인 창은 없음)
+if(typeof onDeskFile==='function'){const _odf3=onDeskFile;onDeskFile=async function(name,buf){const k=upDetect(new Uint8Array(buf)).kind;if(k==='bad')return _odf3(name,buf);return upSession(k,name,()=>_odf3(name,buf))}}
+
+// 목록 줄에서 "이 약만 기한 따로 정하기" (v0.10.31): 그 자리에서 일수 넣기 · 비우면 기본으로
+function expDayEdit(w,code){if(!w)return;const cur=expItemDays()[code]||'';w.innerHTML=`<span class="edin">이 약만 <input type="number" min="1" max="1000" inputmode="numeric" value="${esc(cur)}" placeholder="${expDays()}"> 일 전부터 알림 <button class="btn sm primary" type="button" data-s>저장</button> ${cur?'<button class="btn sm" type="button" data-d>기본으로</button>':''}<button class="btn sm" type="button" data-c>취소</button></span>`;
+ const inp=w.querySelector('input');inp.focus();const put=async v=>{const it={...expItemDays()};if(v)it[code]=v;else delete it[code];const n={...S.settings,expItem:it};if(await saveDoc('settings/main',n)){S.settings=n;renderToday();toast(v?`이 약은 ${v}일 전부터 알려요`:'이 약은 기본 기한으로 돌아갔어요');redrawPanel&&redrawPanel()}};
+ w.querySelector('[data-s]').onclick=()=>{const v=+inp.value;if(inp.value===''){put(0);return}if(!(v>=1&&v<=1000)){toast('일수를 1~1000 사이로 넣어 주세요');return}put(v)};
+ inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();w.querySelector('[data-s]').click()}else if(e.key==='Escape')redrawPanel()};
+ const d=w.querySelector('[data-d]');if(d)d.onclick=()=>put(0);w.querySelector('[data-c]').onclick=()=>redrawPanel()}
+(()=>{const st=document.createElement('style');st.textContent=`.exkind{display:flex;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 10px}.exkind button{flex:1;padding:10px 8px;border:0;background:var(--card);color:var(--ink-2);font:inherit;font-weight:600;cursor:pointer}
+.exkind button+button{border-left:1px solid var(--line)}.exkind button.on{background:var(--accent);color:var(--on-accent,#fff)}.exkind .c{font-weight:700;margin-left:4px}
+.eday .lnk{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}.eday .edin{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.eday input{width:72px}`;document.head.appendChild(st)})();
+
 /* ===== PC 프로그램 전용 (토큰 없이 로컬에서 동작) ===== */
 function renderStickies(){} // 포스트잇 팝업은 메인 프로세스가 항상 위 창으로 띄움
 function flashTitle(){}
@@ -3482,9 +3616,28 @@ let deskCfg={};
 function deskFolderCard(){const li=deskCfg.lastImport;return `<div class="card"><h3>이팜 엑셀 폴더 자동 읽기${upStamp(li&&li.at)}</h3>
  <p class="muted">이팜에서 재고현황·사용량(재고현황및재고수정)·조제약품현황을 XLSX로 저장하는 폴더를 정해 두면, 새 파일이 생길 때마다 알아서 읽고 아침 재고 진단을 포스트잇으로 띄워요.</p>
  <p class="muted">${deskCfg.watchDir?`폴더: <b>${esc(deskCfg.watchDir)}</b> <a href="#" id="dkPick" class="sub">바꾸기</a>`:'아직 정하지 않았어요'}${li?`<br>마지막으로 읽은 파일: ${esc(li.name)} (${new Date(li.at).toLocaleString('ko-KR')})`:''}</p>
- ${deskCfg.watchDir&&window.desk.epharmStock?`<div class="row" style="align-items:center"><button class="btn primary" type="button" id="dkEp">이팜에서 재고 가져오기</button><span class="sub">이팜이 켜져 있으면 약 1분 동안 이팜 화면을 대신 눌러 재고현황과 조제약품현황(최근 6개월)을 이 폴더에 저장해요. 그동안 마우스·키보드를 만지지 마세요.</span></div>`:''}
+ ${deskCfg.watchDir&&window.desk.epharmStock?`<div class="row" style="align-items:center"><button class="btn primary" type="button" id="dkEp">이팜에서 재고 가져오기</button><span class="sub">이팜이 켜져 있으면 약 1분 동안 이팜 화면을 대신 눌러 재고현황과 조제약품현황(최근 6개월)을 이 폴더에 저장해요. 그동안 마우스·키보드를 만지지 마세요.</span></div>${window.desk.setEpAuto?epAutoHtml():''}`:''}
  ${deskCfg.watchDir?'':'<div class="row"><button class="btn primary" type="button" id="dkPick">폴더 고르기</button></div>'}</div>`}
-function bindDeskFolder(body){const p=body.querySelector('#dkPick');if(p)p.onclick=async e=>{e&&e.preventDefault&&e.preventDefault();deskCfg.watchDir=await window.desk.pickFolder();toast(deskCfg.watchDir?'폴더를 정했어요. 최근 파일을 읽어 볼게요':'');redrawPanel()};
+// 정한 시각에 자동으로 가져오기 (이 PC에만 저장, v0.10.31)
+const EP_DAYS='일월화수목금토';
+function epAutoHtml(){if(S.pharm&&typeof isMgr==='function'&&!isMgr()&&!(deskCfg.epAuto&&deskCfg.epAuto.on))return ''; // 약국 계정에서는 국장·관리자만 설정 (직원 PC에는 안 보임)
+ const a=deskCfg.epAuto||{},on=!!a.on,times=a.times&&a.times.length?a.times:['08:50'],days=a.days||[1,2,3,4,5,6];
+ return `<div class="epauto"><label class="chk" style="margin:0"><input type="checkbox" id="dkEpOn" ${on?'checked':''} style="width:auto"> 정한 시각에 자동으로 가져오기 <span class="sub">(이 PC만)</span></label>
+  <div class="eprow" ${on?'':'hidden'}><span class="sub">시각</span>${times.map((t,k)=>`<span class="ept"><input type="time" value="${esc(t)}" data-ept="${k}">${times.length>1?`<button class="btn sm" type="button" data-eptdel="${k}" aria-label="이 시각 빼기">×</button>`:''}</span>`).join('')}<button class="btn sm" type="button" id="dkEpAdd">시각 추가</button></div>
+  <div class="eprow" ${on?'':'hidden'}><span class="sub">요일</span>${[...EP_DAYS].map((d,k)=>`<label class="epd"><input type="checkbox" data-epd="${k}" ${days.includes(k)?'checked':''}>${d}</label>`).join('')}</div>
+  <p class="sub" ${on?'':'hidden'}>이 PC에서만 돌아가요 (휴대폰·다른 PC에는 안 떠요). 약국 캘린더의 휴무일·공휴일에는 건너뛰고, 그 시각에 PC가 꺼져 있으면 넘어가요. 1분 전에 "1분 후 이팜 가져오기 작업이 진행됩니다" 알림이 떠요. 이팜을 켜 둔 채로 두세요.</p></div>`}
+// 앞으로 30일 중 약국이 쉬는 날(캘린더 휴무 + 공휴일 쉼 설정)을 PC에 알려 줌 → 자동 가져오기가 그날은 건너뜀
+function epOffSync(){if(!window.desk.setEpOff||typeof offDay!=='function')return;const l=[],d=new Date();for(let k=0;k<30;k++){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+k),s=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;try{if(offDay(s))l.push(s)}catch(e){}}window.desk.setEpOff(l)}
+async function epAutoSave(body,patch){const b=body.querySelector('.epauto');if(!b)return;const times=[...b.querySelectorAll('[data-ept]')].map(i=>i.value).filter(v=>/^\d{2}:\d{2}$/.test(v));
+ const a={on:b.querySelector('#dkEpOn').checked,times:[...new Set(times)].sort(),days:[...b.querySelectorAll('[data-epd]:checked')].map(i=>+i.dataset.epd),...(patch||{})};
+ await window.desk.setEpAuto(a);deskCfg.epAuto=a;return a}
+function bindEpAuto(body){const b=body.querySelector('.epauto');if(!b)return;
+ b.querySelector('#dkEpOn').onchange=async()=>{const a=await epAutoSave(body);toast(a.on?`${a.times.join(', ')}에 이팜에서 자동으로 가져와요`:'자동 가져오기를 껐어요');redrawPanel()};
+ b.querySelectorAll('[data-ept],[data-epd]').forEach(i=>i.onchange=async()=>{const a=await epAutoSave(body);toast(`저장했어요 · ${a.times.join(', ')} · ${a.days.map(k=>EP_DAYS[k]).join('')}`)});
+ b.querySelectorAll('[data-eptdel]').forEach(x=>x.onclick=async()=>{x.closest('.ept').remove();await epAutoSave(body);redrawPanel()});
+ const ad=b.querySelector('#dkEpAdd');if(ad)ad.onclick=async()=>{const t=[...b.querySelectorAll('[data-ept]')].map(i=>i.value);await epAutoSave(body,{times:[...new Set([...t,'13:30'])].sort()});redrawPanel()}}
+(()=>{const st=document.createElement('style');st.textContent='.epauto{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:8px}.eprow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.eprow[hidden],.epauto p[hidden]{display:none}.ept{display:inline-flex;gap:2px;align-items:center}.ept input{width:auto}.epd{display:inline-flex;align-items:center;gap:2px;font-size:13px}.epd input{width:auto;margin:0}';document.head.appendChild(st)})();
+function bindDeskFolder(body){bindEpAuto(body);const p=body.querySelector('#dkPick');if(p)p.onclick=async e=>{e&&e.preventDefault&&e.preventDefault();deskCfg.watchDir=await window.desk.pickFolder();toast(deskCfg.watchDir?'폴더를 정했어요. 최근 파일을 읽어 볼게요':'');redrawPanel()};
  const c=body.querySelector('#dkClear');if(c)c.onclick=()=>{window.desk.clearFolder();deskCfg.watchDir='';redrawPanel()};
  const ep=body.querySelector('#dkEp');if(ep)ep.onclick=async()=>{ep.disabled=true;ep.textContent='가져오는 중…';const r=await window.desk.epharmStock();
   ep.disabled=false;ep.textContent='이팜에서 재고 가져오기';toast(r&&r.ok?`이팜에서 재고현황·조제약품현황을 저장했어요. 곧 재고가 바뀌어요`:`이팜에서 못 가져왔어요: ${(r&&r.err)||'알 수 없는 문제'}${r&&r.files&&r.files.length?' (재고현황은 저장됨)':''}`)}}
@@ -3542,6 +3695,7 @@ async function deskBoot(){
   else if(c==='newAlarm'){alarmEdit={new:true};openPanel('memo','alarms');setTimeout(()=>{const t=$('aText');t&&t.focus()},60)}
   else if(c==='openStock')openPanel('stock')});
  setInterval(async()=>{deskCfg=await window.desk.config()},60000);
+ setTimeout(epOffSync,10000);setInterval(epOffSync,10*60000);
  const ub=hdrUpdBtn(async b=>{const u=deskCfg.update||{};
   if(u.state==='ready'){upBtnState(b,'applying');window.desk.restartUpdate();return}
   upBtnState(b,'checking');let r=null;try{r=await window.desk.checkUpdate()}catch(e){}
