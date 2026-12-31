@@ -127,8 +127,16 @@ Start-Sleep -Milliseconds 600
 Log '재고조회구분 현재고(+) 선택 (화면에서 값 확인 불가 - 결과 행수로 확인)'
 
 # 6. 조회 → 약품종수 숫자가 멈출 때까지
-ClickEl (Need (ByName $form '조회') '조회 단추')
+# 다른 PC (2026-12-31): 앞 단계의 ▼ 목록이 열린 채 남으면 첫 클릭은 목록만 닫고 조회가 안 됨 → 10초 안에 숫자가 안 나오면 조회를 다시 누름 (최대 3번)
 $t = (Get-Date).AddSeconds(60); $last = ''; $same = 0
+for ($q = 1; $q -le 3; $q++) {
+  ClickEl (Need (ByName $form '조회') '조회 단추')
+  $t1 = (Get-Date).AddSeconds(10); $got = $false
+  while ((Get-Date) -lt $t1) { Start-Sleep -Milliseconds 700; [void](Popups); $cb = CountBox $form; $v = if ($cb) { $cb.Current.Name } else { '' }; if ($v -match '^[\d,]+$' -and $v -ne '0') { $got = $true; break } }
+  if ($got) { break }
+  if ($q -lt 3) { Log "조회 결과가 안 나와 조회 단추를 다시 누름 ($q)"; Front }
+}
+$t = (Get-Date).AddSeconds(60)
 while ((Get-Date) -lt $t) {
   Start-Sleep -Milliseconds 700; [void](Popups)
   $cb = CountBox $form; $v = if ($cb) { $cb.Current.Name } else { '' }

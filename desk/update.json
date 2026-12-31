@@ -1,6 +1,6 @@
 {
- "version": "0.10.41",
- "notes": "다른 PC에서 이팜 가져오기가 조회 단추에서 멈추던 문제를 고쳤어요",
+ "version": "0.10.42",
+ "notes": "이팜 재고 가져오기에서 조회 결과가 안 나오면 조회를 다시 눌러요",
  "files": [
   {
    "p": "index.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "828fded2e26d71b9279fc724abf98b38ec065091918a37a2e95c1a524264893d",
+   "sha256": "8b6ae6848a6ad98ea46183e33163c300ac1a63d37c03269c168ba4ec0764864c",
    "size": 213
   },
   {
@@ -59,8 +59,8 @@
   },
   {
    "p": "ipam_stock.ps1",
-   "sha256": "15ae77223bb9191bdb787ae9ac8cb8deedae006f5b8018302c9d9f5e63769133",
-   "size": 12898
+   "sha256": "f4654d88eb7428c788143a92eb0645b040eb46bd072a035aeca8a9f53a85065a",
+   "size": 13551
   },
   {
    "p": "ipam_disp.ps1",
