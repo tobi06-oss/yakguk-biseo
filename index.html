@@ -3727,7 +3727,7 @@ html.tlook-d .today .ks.tcs,.today .ks.tcs.row{grid-template-columns:1fr;gap:6px
 html.sidemode .today .ks.tcs{gap:6px;padding:0 8px 8px}html.sidemode .today .tc{padding:8px 8px 6px}html.sidemode .today .tcr b{font-size:16px}`;document.head.appendChild(st)})();
 
 /* ===== 웹(휴대폰) 버전 ===== */
-const WEB_BUILD='1798699865';let DESKDB=null;const WEB_KEY='cb-web-docs';
+const WEB_BUILD='1798700069';let DESKDB=null;const WEB_KEY='cb-web-docs';
 async function deskDb(){let docs={};try{docs=JSON.parse(localStorage.getItem(WEB_KEY)||'{}')}catch(e){}
  const subs={};const persist=()=>{try{localStorage.setItem(WEB_KEY,JSON.stringify(docs))}catch(e){}};
  const fire=(p,d)=>(subs[p]||[]).forEach(f=>f({exists:!!d,data:()=>d}));

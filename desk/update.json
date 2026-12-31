@@ -1,6 +1,6 @@
 {
- "version": "0.10.40",
- "notes": "유통기한 목록에서 보류 단추를 빼고, 마지막 탭은 예외한 약만 보여요",
+ "version": "0.10.41",
+ "notes": "다른 PC에서 이팜 가져오기가 조회 단추에서 멈추던 문제를 고쳤어요",
  "files": [
   {
    "p": "index.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "d56a65f3b31a10d13c05e8fa92132b8c5001f6beded7726998cfc623a7661f5e",
+   "sha256": "828fded2e26d71b9279fc724abf98b38ec065091918a37a2e95c1a524264893d",
    "size": 213
   },
   {
@@ -69,8 +69,8 @@
   },
   {
    "p": "ipam_guard.ps1",
-   "sha256": "729f431aca7a09686097e038b8eaf6545ef5b5b105e1bfcdab1a642742e5c13f",
-   "size": 11841
+   "sha256": "57a61bfb073ab1ec1fe67fca01126fbb32a6b2ee630f5be7dd9d324f2b133073",
+   "size": 12874
   },
   {
    "p": "ipam_exp.ps1",

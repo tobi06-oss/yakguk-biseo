@@ -112,6 +112,19 @@ function ClearWay($x, $y) {
   }
 }
 function Click($x, $y) { ClearWay $x $y; RawClick $x $y }
+# 이름 있는 단추용: 다른 창이 가리면 몇 초만 기다리고, 그래도 확인이 안 되면 멈추지 않고 넘어감 (PC마다 창 구조가 달라 '다른 창'으로 잘못 보일 수 있음)
+function SoftWay($x, $y, $sec) {
+  $t = (Get-Date).AddSeconds($sec); $told = $false
+  while ($true) {
+    [void](Popups)
+    $o = WinAt $x $y
+    if ($o.Pid -eq (EpPid)) { return $true }
+    if (-not $told) { Log ("단추 자리에 다른 창으로 보임: " + (WinLabel $o) + " — 잠깐 기다림"); $told = $true }
+    if ((Get-Date) -gt $t) { return $false }
+    [void][EG]::SetForegroundWindow($h)
+    Start-Sleep -Milliseconds 500
+  }
+}
 
 # 이름 있는 단추 누르기: 위치가 0.4초 동안 그대로인지, 그 자리에 실제로 그 단추가 있는지 확인한 뒤 누름
 function ClickEl($el) {
@@ -121,12 +134,14 @@ function ClickEl($el) {
     $r1 = $el.Current.BoundingRectangle; Start-Sleep -Milliseconds 400; $r2 = $el.Current.BoundingRectangle
     $x = [int]($r2.X + $r2.Width/2); $y = [int]($r2.Y + $r2.Height/2)
     if ($r1 -eq $r2 -and -not $el.Current.IsOffscreen -and $r2.Width -gt 0) {
-      ClearWay $x $y
+      $clear = SoftWay $x $y 4
       [void][EG]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 200
       $at = $null; try { $at = $A::FromPoint((New-Object System.Windows.Point($x, $y))) } catch {}
       $ok = $false; $e = $at
-      for ($u = 0; $e -and $u -lt 4; $u++) { if ($e.Current.Name -eq $name) { $ok = $true; break }; $e = [System.Windows.Automation.TreeWalker]::RawViewWalker.GetParent($e) }
-      if ($ok) { Log "누름 '$name' ($x,$y)"; RawClick $x $y; return }
+      for ($u = 0; $e -and $u -lt 6; $u++) { if ($e.Current.Name -eq $name) { $ok = $true; break }; $e = [System.Windows.Automation.TreeWalker]::RawViewWalker.GetParent($e) }
+      if ($ok -and $clear) { Log "누름 '$name' ($x,$y)"; RawClick $x $y; return }
+      # 단추 자리가 그대로이고 커서도 단추 위에 있는데 확인만 안 될 때(다른 PC): 세 번째부터는 그냥 누름
+      if ($k -ge 2) { Log "누름 '$name' ($x,$y) — 자리 확인은 안 됐지만 단추 자리에 그대로 누름"; [void][EG]::SetForegroundWindow($h); Start-Sleep -Milliseconds 200; RawClick $x $y; return }
     }
     if ($k -eq 5) { Front }
     Start-Sleep -Milliseconds 500
