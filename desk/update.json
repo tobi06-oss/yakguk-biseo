@@ -1,6 +1,6 @@
 {
- "version": "0.10.43",
- "notes": "유통기한 기한설정: 저장 단추 없이 넣기·빼기·일수 바꾸면 바로 저장돼요",
+ "version": "0.10.44",
+ "notes": "다른 PC에서 이팜 재고 가져오기가 조회 뒤에 멈추던 문제를 고쳤어요",
  "files": [
   {
    "p": "index.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "f42c4994d1bee15476895828e52fd42b7e05d948cb554cc2075f7300d1dc523c",
+   "sha256": "9ec971ed6fcd05034d1f55c2592f8804216f834dd7a84d1155ceba97cf0c94d5",
    "size": 213
   },
   {
@@ -59,18 +59,18 @@
   },
   {
    "p": "ipam_stock.ps1",
-   "sha256": "f4654d88eb7428c788143a92eb0645b040eb46bd072a035aeca8a9f53a85065a",
-   "size": 13551
+   "sha256": "5090b9b30ca5d6a670dc5b06d1f00f79f582b9a7b4d22197bdf093f01f6107ae",
+   "size": 13400
   },
   {
    "p": "ipam_disp.ps1",
-   "sha256": "bd91e620c87da5f3e7384c82a460d85662c5a41627a6689ef8699b5729fa83cf",
-   "size": 16034
+   "sha256": "f408fa5064e3142b3c1b3022a32a79232fe6e394ed73bf812fa472a441a0ecb8",
+   "size": 15884
   },
   {
    "p": "ipam_guard.ps1",
-   "sha256": "57a61bfb073ab1ec1fe67fca01126fbb32a6b2ee630f5be7dd9d324f2b133073",
-   "size": 12874
+   "sha256": "cae4fce39ef9d44f9b86594abd39291a68147ab83ca3696431f5b3b465667bde",
+   "size": 13455
   },
   {
    "p": "ipam_exp.ps1",

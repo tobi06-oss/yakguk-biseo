@@ -129,8 +129,8 @@ $p = Need (SectionBtn '출력') '조제약품현황 출력 단추'
 Log '조제약품별 탭 확인'
 
 # 4. 검색기간 빠른선택 ▼ → 최근6개월 (11번째). ▼ = 끝 날짜 칸 왼쪽 위에서 (126, 7). 목록에서 최근6개월은 ▼ 기준 (-9, 157)
-$dates = @(); $c = New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, 'WindowsForms10.EDIT.app.0.338574f_r15_ad1')
-foreach ($e in $form.FindAll($Scope::Descendants, $c)) { $r = Rect $e; if ($e.Current.Name -match '^\d{4}-\d\d-\d\d$' -and $r.Y -lt $fr.Y + 40 -and $r.Y -gt $fr.Y) { $dates += $e } }
+$dates = @()
+foreach ($e in (EditBoxes $form)) { $r = Rect $e; if ($e.Current.Name -match '^\d{4}-\d\d-\d\d$' -and $r.Y -lt $fr.Y + 40 -and $r.Y -gt $fr.Y) { $dates += $e } }
 if ($dates.Count -ne 2) { Fail "검색기간 날짜 칸 2개를 못 찾음 ($($dates.Count)개)" }
 $toBox = $dates | Sort-Object { (Rect $_).X } | Select-Object -Last 1
 $tr = Rect $toBox

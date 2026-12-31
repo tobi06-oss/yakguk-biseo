@@ -112,6 +112,12 @@ function ClearWay($x, $y) {
   }
 }
 function Click($x, $y) { ClearWay $x $y; RawClick $x $y }
+# 글자 칸(EDIT) 모두. 클래스 이름 끝(.app.0.338574f_r15_ad1 같은 부분)은 PC·.NET 버전마다 달라서 앞부분만 봄 (2026-12-31 다른 PC에서 약품종수 칸을 못 찾던 원인)
+function EditBoxes($parent) {
+  # 이팜 칸은 UIA에서 Pane으로 보일 수 있어 종류로 거르지 않고 클래스 이름으로만 거름
+  $out = @(); foreach ($e in $parent.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) { try { if ([string]$e.Current.ClassName -like 'WindowsForms10.EDIT*') { $out += $e } } catch {} }
+  $out
+}
 # 이름 있는 단추용: 다른 창이 가리면 몇 초만 기다리고, 그래도 확인이 안 되면 멈추지 않고 넘어감 (PC마다 창 구조가 달라 '다른 창'으로 잘못 보일 수 있음)
 function SoftWay($x, $y, $sec) {
   $t = (Get-Date).AddSeconds($sec); $told = $false

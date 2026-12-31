@@ -60,8 +60,7 @@ function CountBox($form) {
   # 약품종수 칸 = '재고수정일' 줄에 있는 숫자 EDIT 중 가장 왼쪽
   $anchor = ByName $form '재고수정일'; if (-not $anchor) { return $null }
   $ay = (Rect $anchor).Y; $best = $null
-  $c = New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, 'WindowsForms10.EDIT.app.0.338574f_r15_ad1')
-  foreach ($e in $form.FindAll($Scope::Descendants, $c)) {
+  foreach ($e in (EditBoxes $form)) {
     $r = Rect $e
     if ([Math]::Abs($r.Y - $ay) -lt 15 -and $e.Current.Name -match '^[\d,]+$' -and $r.X -gt (Rect $anchor).X + 150) { if (-not $best -or $r.X -lt (Rect $best).X) { $best = $e } }
   }
