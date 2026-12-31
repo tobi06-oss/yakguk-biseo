@@ -1,11 +1,11 @@
 {
- "version": "0.10.42",
- "notes": "이팜 재고 가져오기에서 조회 결과가 안 나오면 조회를 다시 눌러요",
+ "version": "0.10.43",
+ "notes": "유통기한 기한설정: 저장 단추 없이 넣기·빼기·일수 바꾸면 바로 저장돼요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "92709c57b39ac100e4abbea1f7aaa983aa637707d7c3041b127910eddee365ea",
-   "size": 560523
+   "sha256": "0ac3f621d1455eee144a05efe1a98c199e8b1548abe4f595e6627f320f024b3c",
+   "size": 562039
   },
   {
    "p": "main.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "8b6ae6848a6ad98ea46183e33163c300ac1a63d37c03269c168ba4ec0764864c",
+   "sha256": "f42c4994d1bee15476895828e52fd42b7e05d948cb554cc2075f7300d1dc523c",
    "size": 213
   },
   {
