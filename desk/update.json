@@ -1,11 +1,11 @@
 {
- "version": "0.10.39",
- "notes": "유통기한 임박에 새로 추가된 품목을 표시하고, 다른 PC에서도 이팜 가져오기를 직접 누를 수 있어요",
+ "version": "0.10.40",
+ "notes": "유통기한 목록에서 보류 단추를 빼고, 마지막 탭은 예외한 약만 보여요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "2b74687511be5818e181cb3b77bad82fa2bd9a3f2a5ee0fd51f7ae87d9c0b588",
-   "size": 560674
+   "sha256": "92709c57b39ac100e4abbea1f7aaa983aa637707d7c3041b127910eddee365ea",
+   "size": 560523
   },
   {
    "p": "main.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "c2c5a4f9c04d870bb06d8cc290e6e5734dc3291cde7cecc8226615feeb52851d",
+   "sha256": "d56a65f3b31a10d13c05e8fa92132b8c5001f6beded7726998cfc623a7661f5e",
    "size": 213
   },
   {
