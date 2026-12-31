@@ -153,7 +153,7 @@ function scanFolder(force){if(epBusy)return; // 이팜 가져오는 동안은 �
 }
 ipcMain.handle('pick-folder',async()=>{const r=await dialog.showOpenDialog(win,{title:'이팜에서 엑셀을 저장하는 폴더',properties:['openDirectory']});
  if(r.canceled||!r.filePaths[0])return data.desk.watchDir||'';data.desk.watchDir=r.filePaths[0];data.desk.watchSince=Date.now()-36*3600e3;data.desk.seen={};saveData();setTimeout(()=>scanFolder(),500);return data.desk.watchDir});
-ipcMain.handle('desk-config',()=>({side:!!data.desk.side,watchDir:data.desk.watchDir||'',autostart:!!data.desk.autostart,lastImport:data.desk.lastImport||null,epExpAt:data.desk.epExpAt||0,epAuto:data.desk.epAuto||null,dataDir:DATA_DIR,version:VERSION,update:upd,winTop:!!data.desk.winTop,sideTop:data.desk.sideTop!==false}));
+ipcMain.handle('desk-config',()=>({side:!!data.desk.side,watchDir:data.desk.watchDir||'',autostart:!!data.desk.autostart,lastImport:data.desk.lastImport||null,epExpAt:data.desk.epExpAt||0,epAuto:data.desk.epAuto||null,defDir:epDefDir(),dataDir:DATA_DIR,version:VERSION,update:upd,winTop:!!data.desk.winTop,sideTop:data.desk.sideTop!==false}));
 // 사이드바 모드: 화면 오른쪽 끝에 세로로 길게(항상 위는 핀 단추로 켜고 끔, 기본 켬 = data.desk.sideTop). 끄면 원래 자리·크기로
 const SIDE_W=280;
 function applySide(on,boot){if(!win||win.isDestroyed())return false;
@@ -194,9 +194,16 @@ const EP_EXP=['ipam_exp.ps1','약품유효기간리스트','유효기간 리스�
 function epRun(ps,out,logp,ms){return new Promise(res=>require('child_process').execFile('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(__dirname,ps),'-OutPath',out,'-LogPath',logp],{timeout:ms||240000,windowsHide:true},err=>res(err?(typeof err.code==='number'?err.code:1):0)))}
 function epLogFrom(logp,pos){try{const b=fs.readFileSync(logp);return b.slice(Math.min(pos,b.length)).toString('utf8').split(/\r?\n/).filter(Boolean)}catch(e){return[]}}
 const epFail=lines=>{const l=[...lines].reverse().find(x=>/실패: /.test(x));return l?l.replace(/^.*?실패: /,''):'이팜 저장이 중간에 멈췄어요'};
+// 다른 PC: 폴더를 아직 안 정했어도 수동 가져오기는 됨 — 처음 누를 때 기본 폴더(문서\약국비서\재고현황, 지정 PC와 같은 자리)를 만들어 정함.
+// 자동 가져오기(epAuto)는 여전히 PC마다 따로 켜는 것이라 다른 PC에서는 꺼진 채로 둠.
+function epDefDir(){try{return path.join(app.getPath('documents'),'약국비서','재고현황')}catch(e){return ''}}
+function epEnsureDir(){if(data.desk.watchDir)return data.desk.watchDir;const d=epDefDir();if(!d)return '';
+ try{fs.mkdirSync(d,{recursive:true})}catch(e){return ''}
+ data.desk.watchDir=d;data.desk.watchSince=Date.now()-36*3600e3;data.desk.seen={};saveData();return d}
 async function runEpharm(opt){opt=opt||{};
  if(process.platform!=='win32')return{ok:false,err:'윈도우 PC에서만 돼요'};
- const dir=data.desk.watchDir;if(!dir)return{ok:false,err:'이팜 엑셀 폴더를 먼저 정해 주세요'};
+ if(epBusy)return{ok:false,err:'벌써 가져오는 중이에요'};
+ const dir=epEnsureDir();if(!dir)return{ok:false,err:'이팜 엑셀 폴더를 못 만들었어요. 폴더를 직접 골라 주세요'};
  if(epBusy)return{ok:false,err:'벌써 가져오는 중이에요'};epBusy=true;epNote=null;
  const d=new Date(),p2=n=>String(n).padStart(2,'0'),day=String(d.getFullYear()).slice(2)+p2(d.getMonth()+1)+p2(d.getDate());
  const logp=path.join(DATA_DIR,'이팜저장_로그.txt'),files=[],done=[];let pops=0,retried=0,res;

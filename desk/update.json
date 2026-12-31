@@ -1,16 +1,16 @@
 {
- "version": "0.10.38",
- "notes": "첫 화면 오늘의 재고를 조제약·일반약·유통기한 임박 세 칸 카드로 바꿨어요",
+ "version": "0.10.39",
+ "notes": "유통기한 임박에 새로 추가된 품목을 표시하고, 다른 PC에서도 이팜 가져오기를 직접 누를 수 있어요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "e890d86faa781a1b84ef1f331b95fcbb98536aea5b16eccd99094e060caf68e4",
-   "size": 557559
+   "sha256": "2b74687511be5818e181cb3b77bad82fa2bd9a3f2a5ee0fd51f7ae87d9c0b588",
+   "size": 560674
   },
   {
    "p": "main.js",
-   "sha256": "d92f5121cf86e7480491cb7286a988d56f4d76498b9a4e037691ce14f88c7f58",
-   "size": 28241
+   "sha256": "ddf3815c236a71727d36a54b73499150f3e55168486be9411c2301d7950b5387",
+   "size": 29048
   },
   {
    "p": "preload.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "cad7570debf636c857505e9597c3b972d34618d70ef38fb89312edefb0290ca6",
+   "sha256": "c2c5a4f9c04d870bb06d8cc290e6e5734dc3291cde7cecc8226615feeb52851d",
    "size": 213
   },
   {
