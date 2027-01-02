@@ -1,16 +1,16 @@
 {
- "version": "0.10.46",
- "notes": "유통기한 창이 열 때마다 일반약 · 유기임박으로 시작해요",
+ "version": "0.10.47",
+ "notes": "놓친 알림이 여러 개면 한 장에 모아 보여 주고 '모두 확인'으로 한 번에 닫아요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "ba8ab6861b07649b4693a5a321ccaf7dad3a451daf8ad3ed21e535115649710f",
-   "size": 566432
+   "sha256": "180bd059c258c4bd3c821a3e7974e4d6f73a7b22aba27e217844e6533dee7baf",
+   "size": 568231
   },
   {
    "p": "main.js",
-   "sha256": "ddf3815c236a71727d36a54b73499150f3e55168486be9411c2301d7950b5387",
-   "size": 29048
+   "sha256": "d80f190f63afc5ae91f1d84697fde6a7d9df73d7263259eae4069242df828fef",
+   "size": 29786
   },
   {
    "p": "preload.js",
@@ -24,8 +24,8 @@
   },
   {
    "p": "popup.html",
-   "sha256": "3f7083d04579c0fdf963cc035f5cdad0f1a2341bf977c074482de9684987dd2c",
-   "size": 6815
+   "sha256": "a8b007523998d1e1ef7d8ab378c0a49d817445c63ee5c070ef3c5cab752fc0e2",
+   "size": 8228
   },
   {
    "p": "sticky.html",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "651839f1d2d05cd862108598e0f0e2aab50ea51c736647bf560d2f4251e8ac5e",
+   "sha256": "28ccdbe8e86d2287cc5181d66fc688f15862127d78efa16c9ab7a1b7779398dd",
    "size": 213
   },
   {

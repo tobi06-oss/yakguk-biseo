@@ -80,12 +80,15 @@ let workInit=false;
 function checkAlarms(){if(epBusy)return; // 이팜 가져오는 동안은 알림 창을 띄우지 않음 (이팜을 가리면 멈춤) — 끝나면 바로 다시 확인
  if(!workInit){workInit=true;core.setWork(data.desk&&data.desk.work)}
  const now=new Date();const me=data.desk.me||'local';const due=me==='local'?[]:core.dueAlarms(memo().alarms,now,me); // 로그아웃(local)이면 메모 알림 안 띄움
- const items=due.map(a=>{const o=core.latestOcc(a,now);return{kind:'alarm',id:a.id,text:a.text,color:a.color||'yellow',when:core.whenLabel(o),rep:core.repLabel(a),late:now-o>15*60e3,key:a.id+':'+o.getTime()}});
+ let items=due.map(a=>{const o=core.latestOcc(a,now);return{kind:'alarm',id:a.id,text:a.text,color:a.color||'yellow',when:core.whenLabel(o),rep:core.repLabel(a),late:now-o>15*60e3,key:a.id+':'+o.getTime()}});
+ // 놓친 알림이 2개 넘게 쌓이면 한 장으로 묶음 (모두 확인 단추) — 업데이트·재시작 뒤 창이 줄줄이 뜨지 않게
+ const lateA=items.filter(x=>x.late);
+ if(lateA.length>=2)items=[{kind:'late',key:lateA.map(x=>x.key).join('|'),keys:lateA.map(x=>x.key),list:lateA}].concat(items.filter(x=>!x.late));
  if(brief)items.unshift(brief);
  if(epNote)items.unshift(epNote);
  if(epSoon&&!epSoon.hidden)items.unshift(epSoon);
  (data.desk.notices||[]).forEach(n=>items.unshift({kind:'notice',key:'n:'+n.id,...n}));
- const fresh=items.some(x=>!shownKeys.has(x.key));items.forEach(x=>shownKeys.add(x.key));
+ const ks=items.flatMap(x=>x.keys||[x.key]);const fresh=ks.some(k=>!shownKeys.has(k));ks.forEach(k=>shownKeys.add(k));
  popupItems=items;
  if(!items.length){if(popup&&!popup.isDestroyed())popup.close();return}
  if(!popup||popup.isDestroyed())openPopup(fresh);else{popup.webContents.send('items',items,fresh);if(fresh){popup.setAlwaysOnTop(true,'screen-saver');popup.showInactive();popup.moveTop()}}
@@ -106,6 +109,9 @@ ipcMain.on('alarm-act',(e,id,act)=>{
  if(id==='__epsoon'){if(epSoon){if(act==='skip'){data.desk.epAutoLast=epSoon.k;saveData();epSoon=null}else if(act==='now'){epSoon.at=0;epAutoTick()}else epSoon.hidden=true}checkAlarms();return}
  if(id==='__ep'){epNote=null;if(act==='open')showWin('openStock');checkAlarms();if(act==='retry')runEpharm();return}
  if(id==='__brief'){brief=null;if(act==='open')showWin('openStock');checkAlarms();return}
+ if(String(id).startsWith('__all:')){const m=memo(),me=data.desk.me||'local',ids=String(id).slice(6).split(',');let n=0; // 놓친 알림 모두 확인
+  m.alarms.forEach(a=>{if(!ids.includes(a.id))return;a.acks={...(a.acks||{}),[me]:Date.now()};a.snz={...(a.snz||{}),[me]:0};n++});
+  if(n)setDoc('memo/main',{...m,savedAt:new Date().toISOString()});else checkAlarms();return}
  const m=memo();const a=m.alarms.find(x=>x.id===id);if(!a)return;
  const me=data.desk.me||'local';a.acks=a.acks||{};a.snz=a.snz||{};
  if(act==='ok'){a.acks[me]=Date.now();a.snz[me]=0}

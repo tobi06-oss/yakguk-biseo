@@ -369,6 +369,10 @@ header{padding-block:calc(18px + env(safe-area-inset-top,0px)) 16px}
 .st-a button{border:0;border-radius:8px;padding:7px 10px;font-size:13px;background:rgba(255,255,255,.6);color:var(--pi-ink)}
 .st-a button:hover{background:rgba(255,255,255,.9)}
 .st-a .st-ok{background:#1C2130;color:#fff;padding:7px 16px}
+.st-late{background:#D6304A;color:#fff;border-radius:6px;padding:0 6px;font-weight:inherit}
+.st-rows{list-style:none;margin:10px 0 12px;padding:0;display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto}
+.st-row{background:var(--pi);border-left:6px solid var(--pi-2);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.st-w{font-size:12px;opacity:.75}.st-rt{font-size:17px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
 @media (prefers-reduced-motion:reduce){.sticky{animation:none}.tile.ring::after{animation:none}}
 
 .kv{margin:.35em 0}.kv ul{margin:.2em 0 .2em;padding-left:1.1em}
@@ -1437,7 +1441,11 @@ function flashTitle(n){clearInterval(titleTimer);const base=$('title').textConte
 function renderStickies(){
  const due=dueAlarms();const box=$('stickies');const now=new Date();const nts=unreadNotices();
  const fresh=due.filter(a=>!shown.has(a.id+':'+latestOcc(a,now).getTime())).concat(nts.filter(n=>!shown.has('n:'+n.id)).map(n=>({id:'n:'+n.id,isN:1,text:n.text})));
- box.innerHTML=nts.map((n,i)=>`<div class="sticky c-${n.important?'pink':'blue'}" role="alertdialog" aria-label="공지" style="--r:${[.8,-1,.5][i%3]}deg"><div class="st-h"><span>📢 공지 · ${esc(n.byName||nameOf(n.by)||'')}</span><span class="st-rep">${esc(whenLabel(new Date(n.at)))}</span></div><div class="st-t">${esc(n.text)}</div><div class="st-a"><button type="button" class="st-ok" data-nread="${n.id}">확인했어요</button></div></div>`).join('')+due.map((a,i)=>{const o=latestOcc(a,now);const late=now-o>15*6e4;
+ // 놓친 알림이 2개 넘게 쌓이면 한 장으로 묶음 (모두 확인)
+ const lateA=due.filter(a=>now-latestOcc(a,now)>15*6e4),lateG=lateA.length>=2;
+ box.innerHTML=nts.map((n,i)=>`<div class="sticky c-${n.important?'pink':'blue'}" role="alertdialog" aria-label="공지" style="--r:${[.8,-1,.5][i%3]}deg"><div class="st-h"><span>📢 공지 · ${esc(n.byName||nameOf(n.by)||'')}</span><span class="st-rep">${esc(whenLabel(new Date(n.at)))}</span></div><div class="st-t">${esc(n.text)}</div><div class="st-a"><button type="button" class="st-ok" data-nread="${n.id}">확인했어요</button></div></div>`).join('')+(lateG?`<div class="sticky late-g c-yellow" role="alertdialog" aria-label="놓친 알림" style="--r:-.6deg"><div class="st-h"><span>🔔 <b class="st-late">놓친 알림</b> ${lateA.length}개</span><span class="st-rep">쌓인 알림을 한 번에 봐요</span></div>
+   <ul class="st-rows">${lateA.map(a=>`<li class="st-row c-${a.color}"><span class="st-w">${whenLabel(latestOcc(a,now))} · ${esc(repLabel(a))}</span><span class="st-rt">${esc(a.text)}</span><span class="st-a"><button type="button" data-ok="${a.id}">확인</button><button type="button" data-sn="${a.id}" data-m="60">1시간 뒤</button><button type="button" data-sn="${a.id}" data-m="tomorrow">내일</button></span></li>`).join('')}</ul>
+   <div class="st-a"><button type="button" class="st-ok" data-okall="${lateA.map(a=>a.id).join(',')}">모두 확인</button></div></div>`:'')+(lateG?due.filter(a=>!lateA.includes(a)):due).map((a,i)=>{const o=latestOcc(a,now);const late=now-o>15*6e4;
   return `<div class="sticky c-${a.color}" role="alertdialog" aria-label="알림" style="--r:${[-1.2,.8,-.4,1.1][i%4]}deg">
    <div class="st-h"><span>🔔 ${whenLabel(o)}${late?' · 놓친 알림':''}</span><span class="st-rep">${esc(repLabel(a))}</span></div>
    <div class="st-t">${esc(a.text)}</div>
@@ -1445,6 +1453,7 @@ function renderStickies(){
  box.hidden=!due.length&&!nts.length;
  box.querySelectorAll('[data-nread]').forEach(b=>b.onclick=()=>{window.noticeRead&&noticeRead(b.dataset.nread)});
  box.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const a=S.memo.alarms.find(x=>x.id===b.dataset.ok);if(!a)return;ackAlarm(a);saveMemo();redrawPanel&&panelState.kind==='memo'&&redrawPanel()});
+ box.querySelectorAll('[data-okall]').forEach(b=>b.onclick=()=>{const ids=b.dataset.okall.split(',');S.memo.alarms.forEach(a=>{if(ids.includes(a.id))ackAlarm(a)});saveMemo();redrawPanel&&panelState.kind==='memo'&&redrawPanel()});
  box.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{const a=S.memo.alarms.find(x=>x.id===b.dataset.sn);if(!a)return;const m=b.dataset.m;
   if(m==='tomorrow'){const t=new Date();t.setDate(t.getDate()+1);t.setHours(9,0,0,0);snoozeAlarm(a,t.getTime())}else snoozeAlarm(a,Date.now()+(+m)*6e4);
   saveMemo();toast(m==='tomorrow'?'내일 오전 9시에 다시 알려 드릴게요':`${m==='60'?'1시간':'10분'} 뒤에 다시 알려 드릴게요`)});
