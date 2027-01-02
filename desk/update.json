@@ -1,11 +1,11 @@
 {
- "version": "0.10.44",
- "notes": "다른 PC에서 이팜 재고 가져오기가 조회 뒤에 멈추던 문제를 고쳤어요",
+ "version": "0.10.45",
+ "notes": "유통기한: 유기임박의 예외 단추가 처리 예정(반품 예정·직접 입력)으로 바뀌었어요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "0ac3f621d1455eee144a05efe1a98c199e8b1548abe4f595e6627f320f024b3c",
-   "size": 562039
+   "sha256": "87cded0069df0486f691ac95d280736e0f8fa2d1e73fc066f5951be765727ef1",
+   "size": 565917
   },
   {
    "p": "main.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "9ec971ed6fcd05034d1f55c2592f8804216f834dd7a84d1155ceba97cf0c94d5",
+   "sha256": "68369b816e9c985fa33db4310230aa63ccf70f2ab1f0796f2a6705d7a302cc2d",
    "size": 213
   },
   {
