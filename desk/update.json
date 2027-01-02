@@ -1,11 +1,11 @@
 {
- "version": "0.10.45",
- "notes": "유통기한: 유기임박의 예외 단추가 처리 예정(반품 예정·직접 입력)으로 바뀌었어요",
+ "version": "0.10.46",
+ "notes": "유통기한 창이 열 때마다 일반약 · 유기임박으로 시작해요",
  "files": [
   {
    "p": "index.html",
-   "sha256": "87cded0069df0486f691ac95d280736e0f8fa2d1e73fc066f5951be765727ef1",
-   "size": 565917
+   "sha256": "ba8ab6861b07649b4693a5a321ccaf7dad3a451daf8ad3ed21e535115649710f",
+   "size": 566432
   },
   {
    "p": "main.js",
@@ -39,7 +39,7 @@
   },
   {
    "p": "package.json",
-   "sha256": "68369b816e9c985fa33db4310230aa63ccf70f2ab1f0796f2a6705d7a302cc2d",
+   "sha256": "651839f1d2d05cd862108598e0f0e2aab50ea51c736647bf560d2f4251e8ac5e",
    "size": 213
   },
   {

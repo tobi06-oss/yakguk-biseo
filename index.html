@@ -3345,6 +3345,12 @@ function expUpWire(box){const m=box&&box.querySelector('.upmount');if(m)m.replac
 function expWsList(){const D=expDoc(),set=new Set();if(D&&D.l)Object.values(D.l).forEach(x=>(x.l||[]).forEach(l=>{if(l[2])set.add(l[2])}));if(M)M.items.forEach(i=>{if(i.ws)set.add(i.ws)});return [...set].sort((a,b)=>a.localeCompare(b,'ko'))}
 // 기한설정 (v0.10.43): 추가·빼기·일수 바꾸기는 누르는 즉시 약국 공용 설정에 저장 (저장 단추 없음 — 저장 안 눌러 반영 안 되는 일 막기)
 let EXSET_OPEN=false;
+// v0.10.46 (Dw): 유통기한 창은 열 때마다 기본 모양 — 일반약 · 기한 빠른 순 · 유기임박, 기한 설정·파일 올리기 닫힘.
+// 첫 화면 '조제약' 줄처럼 약 종류를 골라 연 때만 그 종류로 (EXP_GO_KIND). 창 안에서 탭을 바꾸는 건 그대로 유지.
+let EXP_GO_KIND='';
+{const _opx=openPanel;openPanel=function(kind,tab){if(kind==='stock'&&tab==='exp'){const k=EXP_GO_KIND==='rx'?'rx':'otc';EXP_GO_KIND='';EXSET_OPEN=false;EXNEW.only=false;
+  try{localStorage.setItem('cb-exp-kind',k);localStorage.setItem('cb-exp-view','soon');localStorage.setItem('cb-exp-sort','date')}catch(_){}}
+ return _opx.apply(this,arguments)}}
 function expSetBox(){const c=document.createElement('div');c.className='expset';let W=Object.entries(expWsDays()),N0=expDays(),IL=Object.entries(expItemDays());const inm=code=>{const i=M&&M.byCode[code];return i?i.base:code};
  const ok=v=>Number.isFinite(v)&&v>=1&&v<=1000,draw=()=>{c.innerHTML=`<div class="sub" style="margin:0 0 4px">유효기간이 이만큼 남으면 임박으로 봐요</div><div class="wsd"><span class="wn">기본</span><span class="dn"><input type="number" id="expD" min="1" max="1000" inputmode="numeric" value="${N0}"> 일</span><span class="wsp"></span></div><div class="sub" style="margin:2px 0 0">넣거나 빼거나 일수를 바꾸면 바로 저장돼요 (약국 모두에게 같이 적용)</div>
   <div class="sub" style="margin:8px 0 4px">사입처마다 따로 정하기 (예: 세화 210일)</div>
@@ -3392,7 +3398,7 @@ function todayExp(){const t=$('today');if(!t||t.hidden||t.classList.contains('em
  // v0.10.38 (Dw): 유기임박만, 조제약(전문약) · 일반약 따로. 칸을 누르면 그 약 탭의 유기임박으로 열림
  const r=expModel('rx'),o=expModel('otc'),nr=r?r.soon.length:0,no=o?o.soon.length:0;
  const b=document.createElement('div');b.className='texp';b.setAttribute('role','button');b.tabIndex=0;b.innerHTML=`<em class="xh">유통기한 임박 ›</em><span class="xc xs${nr?'':' z'}" data-tk="rx"><em>조제약</em><b>${nr}</b></span><span class="xc xs${no?'':' z'}" data-tk="otc"><em>일반약</em><b>${no}</b></span>`;b.title=x.N+'일 이내에 기한이 끝나는 약';
- const go=(e,k)=>{e.stopPropagation();try{localStorage.setItem('cb-exp-view','soon');if(k)localStorage.setItem('cb-exp-kind',k)}catch(_){}openPanel('stock','exp')};b.onclick=e=>go(e,e.target.closest('[data-tk]')?.dataset.tk);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go(e)});
+ const go=(e,k)=>{e.stopPropagation();EXP_GO_KIND=k||'';openPanel('stock','exp')};b.onclick=e=>go(e,e.target.closest('[data-tk]')?.dataset.tk);b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go(e)});
  t.appendChild(b)}
 function openExpSet(){openPanel('stockset','rx');setTimeout(()=>{const c=document.getElementById('expCard');if(c){c.scrollIntoView({block:'start'});const s=c.querySelector('#expD');s&&s.focus()}},80)}
 {const _rt3=renderToday;renderToday=function(){_rt3();todayExp()}}
@@ -3721,7 +3727,7 @@ function todayCards(){const v=document.documentElement.className.match(/tlook-([
  ks.className='ks tcs';ks.innerHTML=card('rx','조제약',[['부족',rxLow,rxC],['장기미조제',M.deadAct.length,'warn']],'rx')+card('otc','일반약',[['부족',o&&!o.none?o.low.length:'–','warn'],['장기미판매',idle?idle.length:'기록 중','warn']],'otc')+(er||eo?card('exp','유통기한 임박',[['조제약'+tcN(er,'rx'),er?er.soon.length:0,'warn','exp-rx'],['일반약'+tcN(eo,'otc'),eo?eo.soon.length:0,'warn','exp-otc']],'exp'):'');
  ks.querySelectorAll('[data-ts]').forEach(g=>{const go=e=>{e.stopPropagation();e.preventDefault();openPanel('stockset',g.dataset.ts)};g.addEventListener('click',go)});
  ks.querySelectorAll('.tc').forEach(c=>{const go=e=>{e.stopPropagation();const g=(e.target.closest('[data-tcgo]')||c).dataset.tcgo;
-  if(g==='rx')openPanel('stock','order');else if(g==='otc')openPanel('stock','otc');else{try{localStorage.setItem('cb-exp-view','soon');if(g!=='exp')localStorage.setItem('cb-exp-kind',g.slice(4))}catch(_){}openPanel('stock','exp')}};
+  if(g==='rx')openPanel('stock','order');else if(g==='otc')openPanel('stock','otc');else{EXP_GO_KIND=g!=='exp'?g.slice(4):'';openPanel('stock','exp')}};
   c.addEventListener('click',go);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go(e)})})}
 {const _rt4=renderToday;renderToday=function(){_rt4();todayCards()}}
 setTimeout(todayCards,0);
@@ -3745,7 +3751,7 @@ html.tlook-d .today .ks.tcs,.today .ks.tcs.row{grid-template-columns:1fr;gap:6px
 html.sidemode .today .ks.tcs{gap:6px;padding:0 8px 8px}html.sidemode .today .tc{padding:8px 8px 6px}html.sidemode .today .tcr b{font-size:16px}`;document.head.appendChild(st)})();
 
 /* ===== 웹(휴대폰) 버전 ===== */
-const WEB_BUILD='1798855070';let DESKDB=null;const WEB_KEY='cb-web-docs';
+const WEB_BUILD='1798855568';let DESKDB=null;const WEB_KEY='cb-web-docs';
 async function deskDb(){let docs={};try{docs=JSON.parse(localStorage.getItem(WEB_KEY)||'{}')}catch(e){}
  const subs={};const persist=()=>{try{localStorage.setItem(WEB_KEY,JSON.stringify(docs))}catch(e){}};
  const fire=(p,d)=>(subs[p]||[]).forEach(f=>f({exists:!!d,data:()=>d}));
